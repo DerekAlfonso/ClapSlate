@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:views="clr-namespace:ClapSlate.Views"
+       x:Class="ClapSlate.AppShell"
+       Shell.FlyoutBehavior="Disabled"
+       Shell.BackgroundColor="{StaticResource PageBackground}"
+       Shell.ForegroundColor="White"
+       Shell.TitleColor="White"
+       Shell.TabBarBackgroundColor="#16181C"
+       Shell.TabBarForegroundColor="White"
+       Shell.TabBarTitleColor="White"
+       Shell.TabBarUnselectedColor="#8A8F98">
+    <TabBar>
+        <ShellContent Title="Slate" Icon="tab_slate.png" Route="slate"
+                      ContentTemplate="{DataTemplate views:SlatePage}" />
+        <ShellContent Title="Log" Icon="tab_log.png" Route="log"
+                      ContentTemplate="{DataTemplate views:LogPage}" />
+        <ShellContent Title="Settings" Icon="tab_settings.png" Route="settings"
+                      ContentTemplate="{DataTemplate views:SettingsPage}" />
+    </TabBar>
+</Shell>

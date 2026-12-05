@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:services="clr-namespace:ClapSlate.Services"
+             x:Class="ClapSlate.Views.SettingsPage"
+             x:DataType="services:SettingsService"
+             Title="Settings"
+             BackgroundColor="{StaticResource PageBackground}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="4" MaximumWidthRequest="760">
+
+            <Label Text="LAYOUT" Style="{StaticResource SectionHeader}" />
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}" IsVisible="{Binding SupportsOrientationLock}">
+                <Label Text="Screen orientation" Style="{StaticResource SettingLabel}" />
+                <Picker Grid.Column="1" ItemsSource="{Binding OrientationNames}" SelectedIndex="{Binding OrientationIndex}"
+                        Style="{StaticResource SettingPicker}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <Label Text="Clapper size" Style="{StaticResource SettingLabel}" />
+                <Picker Grid.Column="1" ItemsSource="{Binding ClapperLayoutNames}" SelectedIndex="{Binding ClapperLayoutIndex}"
+                        Style="{StaticResource SettingPicker}" MinimumWidthRequest="240" />
+            </Grid>
+            <Label Style="{StaticResource SettingHelp}"
+                   Text="Expand after clap: pressing CLAP widens the clapper over the button area; your next tap returns it to normal.&#10;Always full screen: no CLAP button. Tap the top clapper stick to clap. Countdown length is set below." />
+
+            <Label Text="COUNTDOWN" Style="{StaticResource SectionHeader}" />
+            <Grid ColumnDefinitions="*,Auto,Auto" Style="{StaticResource SettingRow}">
+                <Label Text="Seconds before the clap" Style="{StaticResource SettingLabel}" />
+                <Label Grid.Column="1" Text="{Binding CountdownText}" Style="{StaticResource SettingValue}" />
+                <Stepper Grid.Column="2" Minimum="0" Maximum="60" Increment="1" Value="{Binding CountdownSeconds}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <Label Text="Beep each second" Style="{StaticResource SettingLabel}" />
+                <Switch Grid.Column="1" IsToggled="{Binding CountdownBeeps}" />
+            </Grid>
+
+            <Label Text="CLOCK" Style="{StaticResource SectionHeader}" />
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <Label Text="Time format" Style="{StaticResource SettingLabel}" />
+                <Picker Grid.Column="1" ItemsSource="{Binding TimeFormatNames}" SelectedIndex="{Binding TimeFormatIndex}"
+                        Style="{StaticResource SettingPicker}" />
+            </Grid>
+            <Label Text="Applies to the slate, the log and exported CSV. Timecode is always 24-hour. Tap the TIME box on the slate to show timecode large instead."
+                   Style="{StaticResource SettingHelp}" />
+
+            <Label Text="REMOTE TRIGGER" Style="{StaticResource SectionHeader}" />
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <VerticalStackLayout>
+                    <Label Text="Volume buttons clap" Style="{StaticResource SettingLabel}" />
+                    <Label Text="Phone volume up/down, and Bluetooth camera-shutter remotes (they send volume-up). The volume won't change while the slate is showing."
+                           Style="{StaticResource SettingHelp}" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1" IsToggled="{Binding VolumeButtonsClap}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <VerticalStackLayout>
+                    <Label Text="Play / pause button claps" Style="{StaticResource SettingLabel}" />
+                    <Label Text="Bluetooth headphones, media remotes and keyboard media keys."
+                           Style="{StaticResource SettingHelp}" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1" IsToggled="{Binding MediaButtonClap}" />
+            </Grid>
+            <Label Text="Works while the slate is on screen. Press once to clap; during the countdown it cancels; after a clap it advances to the next take and claps again."
+                   Style="{StaticResource SettingHelp}" />
+
+            <Label Text="SOUND" Style="{StaticResource SectionHeader}" />
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <Label Text="Clap sound" Style="{StaticResource SettingLabel}" />
+                <Switch Grid.Column="1" IsToggled="{Binding SoundEnabled}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto,Auto" Style="{StaticResource SettingRow}">
+                <VerticalStackLayout>
+                    <Label Text="Audio lead (ms)" Style="{StaticResource SettingLabel}" />
+                    <Label Text="Starts the sound early to cancel out this device's audio delay, so sound and the closing sticks line up in your NLE."
+                           Style="{StaticResource SettingHelp}" />
+                </VerticalStackLayout>
+                <Label Grid.Column="1" Text="{Binding AudioLeadMs}" Style="{StaticResource SettingValue}" />
+                <Stepper Grid.Column="2" Minimum="0" Maximum="500" Increment="10" Value="{Binding AudioLeadMs}" />
+            </Grid>
+
+            <Label Text="LOOK" Style="{StaticResource SectionHeader}" />
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <Label Text="Clapper stripes" Style="{StaticResource SettingLabel}" />
+                <Picker Grid.Column="1" ItemsSource="{Binding StripeStyleNames}" SelectedIndex="{Binding StripeStyleIndex}"
+                        Style="{StaticResource SettingPicker}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <Label Text="Flash color at clap" Style="{StaticResource SettingLabel}" />
+                <Picker Grid.Column="1" ItemsSource="{Binding FlashColorNames}" SelectedIndex="{Binding FlashColorIndex}"
+                        Style="{StaticResource SettingPicker}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <Label Text="Keep screen on" Style="{StaticResource SettingLabel}" />
+                <Picker Grid.Column="1" ItemsSource="{Binding KeepScreenNames}" SelectedIndex="{Binding KeepScreenIndex}"
+                        Style="{StaticResource SettingPicker}" />
+            </Grid>
+
+            <Label Text="LOGGING" Style="{StaticResource SectionHeader}" />
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <Label Text="Clear notes after each take" Style="{StaticResource SettingLabel}" />
+                <Switch Grid.Column="1" IsToggled="{Binding ClearNotesAfterTake}" />
+            </Grid>
+
+            <Label Text="HOW IT WORKS" Style="{StaticResource SectionHeader}" />
+            <Label Style="{StaticResource SettingHelp}" FontSize="14" LineHeight="1.3"
+                   Text="Enter the show title, scene, shot, take, FPS and notes (they are remembered between launches), then press CLAP (or, in full-screen mode, tap the top clapper). After the countdown the sticks close with a sound and flash, and the take is logged with the time of day to the millisecond.&#10;&#10;The numbers stay on screen until you tap:&#10;  •  anywhere → next take&#10;  •  the SHOT box → next shot, take 1&#10;  •  the SCENE box → next scene, shot 1, take 1&#10;&#10;Open the Log tab to share the takes as CSV (email, Drive, Messages...) or save the file.&#10;&#10;Tap the TIME box to swap time of day and timecode." />
+
+            <BoxView HeightRequest="1" Color="#2A2D33" Margin="0,28,0,12" />
+            <Label Text="Created By: Derek Alfonso" TextColor="{StaticResource Muted}" FontSize="14"
+                   HorizontalTextAlignment="Center" Margin="0,0,0,24" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

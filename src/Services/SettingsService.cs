@@ -1,0 +1,201 @@
+using ClapSlate.Core;
+
+namespace ClapSlate.Services;
+
+public enum StripeStyle { Classic, ColorBars, RedWhite, YellowBlack }
+
+public enum KeepScreenMode { Off, WhileSlating, Always }
+
+public enum OrientationLock { RotateFreely, Landscape, Portrait }
+
+public enum ClapperLayout
+{
+    /// <summary>Board plus a CLAP button.</summary>
+    Standard,
+    /// <summary>Pressing CLAP widens the clapper over the button area until the next tap.</summary>
+    ExpandAfterClap,
+    /// <summary>Clapper always fills the screen; tap the top stick to clap.</summary>
+    FullScreen,
+}
+
+/// <summary>
+/// User preferences plus the current slate values, persisted with MAUI Preferences
+/// (survive app restarts). Bound directly by the Settings page.
+/// </summary>
+public sealed class SettingsService : ObservableObject
+{
+    readonly IPreferences _p;
+    bool _slateVisible;
+
+    public SettingsService(IPreferences preferences)
+    {
+        _p = preferences;
+        _countdownSeconds = _p.Get(nameof(CountdownSeconds), 3);
+        _soundEnabled = _p.Get(nameof(SoundEnabled), true);
+        _countdownBeeps = _p.Get(nameof(CountdownBeeps), true);
+        _audioLeadMs = _p.Get(nameof(AudioLeadMs), 0);
+        _stripeStyleIndex = _p.Get(nameof(StripeStyleIndex), 0);
+        _flashColorIndex = _p.Get(nameof(FlashColorIndex), 0);
+        _keepScreenIndex = _p.Get(nameof(KeepScreenIndex), (int)KeepScreenMode.WhileSlating);
+        _clearNotesAfterTake = _p.Get(nameof(ClearNotesAfterTake), false);
+        _timeFormatIndex = _p.Get(nameof(TimeFormatIndex), 0);
+        _volumeButtonsClap = _p.Get(nameof(VolumeButtonsClap), false);
+        _mediaButtonClap = _p.Get(nameof(MediaButtonClap), false);
+        _orientationIndex = _p.Get(nameof(OrientationIndex), 0);
+        _clapperLayoutIndex = _p.Get(nameof(ClapperLayoutIndex), 0);
+        SlateFormat.DisplayUse24Hour = Use24Hour;
+    }
+
+    public const int MaxCountdown = 60;
+
+    public IReadOnlyList<string> StripeStyleNames { get; } =
+        ["Classic (black / white)", "Color bars", "Red / white", "Yellow / black"];
+
+    public static readonly (string Name, Color Color)[] FlashColors =
+    [
+        ("White", Colors.White), ("Red", Color.FromArgb("#FF2D2D")), ("Green", Color.FromArgb("#2BFF5A")),
+        ("Blue", Color.FromArgb("#2D7BFF")), ("Yellow", Color.FromArgb("#FFE52D")), ("Magenta", Color.FromArgb("#FF2DDC")),
+    ];
+
+    public IReadOnlyList<string> FlashColorNames { get; } = FlashColors.Select(c => c.Name).ToList();
+
+    public IReadOnlyList<string> TimeFormatNames { get; } = ["24-hour  (17:45:07.250)", "12-hour  (05:45:07.250 PM)"];
+
+    public IReadOnlyList<string> KeepScreenNames { get; } = ["Off (normal sleep)", "While on the slate", "Always"];
+
+    public IReadOnlyList<string> OrientationNames { get; } = ["Rotate freely", "Lock to landscape", "Lock to portrait"];
+
+    public IReadOnlyList<string> ClapperLayoutNames { get; } =
+        ["Standard (CLAP button)", "Expand after clap", "Always full screen (tap clapper)"];
+
+    /// <summary>Orientation locking only means something on phones/tablets.</summary>
+    public bool SupportsOrientationLock => DeviceInfo.Current.Platform == DevicePlatform.Android;
+
+    int _orientationIndex;
+    public int OrientationIndex
+    {
+        get => _orientationIndex;
+        set { if (value >= 0 && SetProperty(ref _orientationIndex, value)) { Save(value); ApplyOrientation(); } }
+    }
+    public OrientationLock Orientation => (OrientationLock)Math.Clamp(_orientationIndex, 0, 2);
+
+    int _clapperLayoutIndex;
+    public int ClapperLayoutIndex
+    {
+        get => _clapperLayoutIndex;
+        set { if (value >= 0 && SetProperty(ref _clapperLayoutIndex, value)) { Save(value); OnPropertyChanged(nameof(ClapperLayout)); } }
+    }
+    public ClapperLayout ClapperLayout => (ClapperLayout)Math.Clamp(_clapperLayoutIndex, 0, 2);
+
+    /// <summary>Applies the orientation lock to the app (Android). Called on start, resume and change.</summary>
+    public void ApplyOrientation()
+    {
+#if ANDROID
+        try
+        {
+            if (Platform.CurrentActivity is { } activity)
+                activity.RequestedOrientation = Orientation switch
+                {
+                    // "Sensor" variants still allow the 180° flip, handy when the phone is rig-mounted.
+                    OrientationLock.Landscape => Android.Content.PM.ScreenOrientation.SensorLandscape,
+                    OrientationLock.Portrait => Android.Content.PM.ScreenOrientation.SensorPortrait,
+                    _ => Android.Content.PM.ScreenOrientation.Unspecified,
+                };
+        }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Orientation lock failed: {ex}"); }
+#endif
+    }
+
+    int _countdownSeconds;
+    public int CountdownSeconds
+    {
+        get => _countdownSeconds;
+        set { if (SetProperty(ref _countdownSeconds, Math.Clamp(value, 0, MaxCountdown))) Save(_countdownSeconds); OnPropertyChanged(nameof(CountdownText)); }
+    }
+    public string CountdownText => _countdownSeconds == 0 ? "Off" : $"{_countdownSeconds} s";
+
+    bool _soundEnabled;
+    public bool SoundEnabled { get => _soundEnabled; set { if (SetProperty(ref _soundEnabled, value)) Save(value); } }
+
+    bool _countdownBeeps;
+    public bool CountdownBeeps { get => _countdownBeeps; set { if (SetProperty(ref _countdownBeeps, value)) Save(value); } }
+
+    int _audioLeadMs;
+    /// <summary>Start the clap sound this many ms before the sticks visibly close (compensates device audio latency).</summary>
+    public int AudioLeadMs { get => _audioLeadMs; set { if (SetProperty(ref _audioLeadMs, Math.Clamp(value, 0, 500))) Save(_audioLeadMs); } }
+
+    int _stripeStyleIndex;
+    public int StripeStyleIndex { get => _stripeStyleIndex; set { if (value >= 0 && SetProperty(ref _stripeStyleIndex, value)) Save(value); } }
+    public StripeStyle StripeStyle => (StripeStyle)Math.Clamp(_stripeStyleIndex, 0, 3);
+
+    int _flashColorIndex;
+    public int FlashColorIndex { get => _flashColorIndex; set { if (value >= 0 && SetProperty(ref _flashColorIndex, value)) Save(value); } }
+    public Color FlashColor => FlashColors[Math.Clamp(_flashColorIndex, 0, FlashColors.Length - 1)].Color;
+
+    int _timeFormatIndex;
+    public int TimeFormatIndex
+    {
+        get => _timeFormatIndex;
+        set
+        {
+            if (value < 0 || !SetProperty(ref _timeFormatIndex, value)) return;
+            Save(value);
+            SlateFormat.DisplayUse24Hour = Use24Hour;
+            OnPropertyChanged(nameof(Use24Hour));
+        }
+    }
+    public bool Use24Hour => _timeFormatIndex == 0;
+
+    int _keepScreenIndex;
+    public int KeepScreenIndex
+    {
+        get => _keepScreenIndex;
+        set { if (value >= 0 && SetProperty(ref _keepScreenIndex, value)) { Save(value); ApplyKeepScreenOn(); } }
+    }
+    public KeepScreenMode KeepScreen => (KeepScreenMode)Math.Clamp(_keepScreenIndex, 0, 2);
+
+    bool _clearNotesAfterTake;
+    public bool ClearNotesAfterTake { get => _clearNotesAfterTake; set { if (SetProperty(ref _clearNotesAfterTake, value)) Save(value); } }
+
+    bool _volumeButtonsClap;
+    /// <summary>Phone volume buttons (and Bluetooth shutter remotes, which send volume-up) trigger the clap.</summary>
+    public bool VolumeButtonsClap { get => _volumeButtonsClap; set { if (SetProperty(ref _volumeButtonsClap, value)) Save(value); } }
+
+    bool _mediaButtonClap;
+    /// <summary>Play/pause from Bluetooth headphones, remotes or keyboards triggers the clap.</summary>
+    public bool MediaButtonClap { get => _mediaButtonClap; set { if (SetProperty(ref _mediaButtonClap, value)) Save(value); } }
+
+    /// <summary>Called by the slate page when it appears/disappears, and by the app on start.</summary>
+    public void SetSlateVisible(bool visible)
+    {
+        _slateVisible = visible;
+        ApplyKeepScreenOn();
+    }
+
+    public void ApplyKeepScreenOn()
+    {
+        try
+        {
+            DeviceDisplay.Current.KeepScreenOn = KeepScreen switch
+            {
+                KeepScreenMode.Always => true,
+                KeepScreenMode.WhileSlating => _slateVisible,
+                _ => false,
+            };
+        }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"KeepScreenOn failed: {ex}"); }
+    }
+
+    // ---- Current slate values (restored on next launch) ----
+    /// <summary>TIME box: true = timecode large and time of day small; false = the reverse.</summary>
+    public bool TimecodePrimary { get => _p.Get(nameof(TimecodePrimary), false); set => _p.Set(nameof(TimecodePrimary), value); }
+
+    public string ShowTitle { get => _p.Get(nameof(ShowTitle), ""); set => _p.Set(nameof(ShowTitle), value); }
+    public string Scene { get => _p.Get(nameof(Scene), "1"); set => _p.Set(nameof(Scene), value); }
+    public string Shot { get => _p.Get(nameof(Shot), "1"); set => _p.Set(nameof(Shot), value); }
+    public int Take { get => _p.Get(nameof(Take), 1); set => _p.Set(nameof(Take), value); }
+    public double Fps { get => _p.Get(nameof(Fps), 24.0); set => _p.Set(nameof(Fps), value); }
+    public string Notes { get => _p.Get(nameof(Notes), ""); set => _p.Set(nameof(Notes), value); }
+
+    void Save<T>(T value, [System.Runtime.CompilerServices.CallerMemberName] string key = "") => _p.Set(key, value);
+}

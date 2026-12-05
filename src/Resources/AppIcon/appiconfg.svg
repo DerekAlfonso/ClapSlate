@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="456" viewBox="0 0 456 456">
+  <defs>
+    <clipPath id="top"><rect x="112.0" y="169.5" width="232" height="26" rx="4"/></clipPath>
+    <clipPath id="bot"><rect x="112.0" y="199.5" width="232" height="26" rx="4"/></clipPath>
+  </defs>
+  <g transform="translate(228 228) scale(0.78) translate(-228 -228)">
+  <!-- board -->
+  <rect x="112.0" y="229.5" width="232" height="120" rx="10" fill="#F4F4F0"/>
+  <rect x="124.0" y="241.5" width="208" height="96" rx="4" fill="#141416"/>
+  <rect x="124.0" y="292.3" width="208" height="4" fill="#F4F4F0"/>
+  <rect x="191.3" y="241.5" width="4" height="52.8" fill="#F4F4F0"/>
+  <rect x="260.7" y="241.5" width="4" height="52.8" fill="#F4F4F0"/>
+  <!-- bottom stick: white with black stripes -->
+  <g clip-path="url(#bot)"><rect x="112.0" y="199.5" width="232" height="26" fill="#F4F4F0"/><path d="M78.9 199.5h33.1l20.8 26h-33.1z M145.1 199.5h33.1l20.8 26h-33.1z M211.4 199.5h33.1l20.8 26h-33.1z M277.7 199.5h33.1l20.8 26h-33.1z M344.0 199.5h33.1l20.8 26h-33.1z" fill="#111111"/></g>
+  <!-- top stick: red with white stripes, open, hinged at bottom-left -->
+  <g transform="rotate(-16 112.0 195.5)">
+    <g clip-path="url(#top)"><rect x="112.0" y="169.5" width="232" height="26" fill="#E0313B"/><path d="M99.7 169.5h33.1l-20.8 26h-33.1z M165.9 169.5h33.1l-20.8 26h-33.1z M232.2 169.5h33.1l-20.8 26h-33.1z M298.5 169.5h33.1l-20.8 26h-33.1z M364.8 169.5h33.1l-20.8 26h-33.1z" fill="#F4F4F0"/></g>
+  </g>
+  <!-- hinge -->
+  <circle cx="125.0" cy="197.5" r="10" fill="#9A9A9A"/>
+  <circle cx="125.0" cy="197.5" r="4" fill="#444"/>
+  </g>
+</svg>

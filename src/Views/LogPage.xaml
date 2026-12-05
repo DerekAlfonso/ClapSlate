@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:core="clr-namespace:ClapSlate.Core"
+             xmlns:views="clr-namespace:ClapSlate.Views"
+             x:Class="ClapSlate.Views.LogPage"
+             x:DataType="views:LogPage"
+             Title="Take Log"
+             BackgroundColor="{StaticResource PageBackground}">
+
+    <Grid RowDefinitions="Auto,Auto,*" Padding="12" RowSpacing="8">
+
+        <!-- Actions -->
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+            <Label x:Name="CountLabel" VerticalOptions="Center" TextColor="{StaticResource Muted}" FontSize="14" />
+            <Button x:Name="ShareButton" Grid.Column="1" Text="Share CSV" Clicked="OnShareClicked" Style="{StaticResource ToolButton}" />
+            <Button Grid.Column="2" Text="Save CSV" Clicked="OnSaveClicked" Style="{StaticResource ToolButton}" />
+            <Button Grid.Column="3" Text="Clear" Clicked="OnClearClicked" Style="{StaticResource DangerToolButton}" />
+        </Grid>
+
+        <!-- Table header -->
+        <Grid Grid.Row="1" ColumnDefinitions="1.6*,*,*,0.8*,0.9*,2.2*" Padding="10,8" ColumnSpacing="8"
+              BackgroundColor="#22252B">
+            <Label Text="DATE / TIME" Style="{StaticResource LogHeader}" />
+            <Label Grid.Column="1" Text="SCENE" Style="{StaticResource LogHeader}" HorizontalTextAlignment="Center" />
+            <Label Grid.Column="2" Text="SHOT" Style="{StaticResource LogHeader}" HorizontalTextAlignment="Center" />
+            <Label Grid.Column="3" Text="TAKE" Style="{StaticResource LogHeader}" HorizontalTextAlignment="Center" />
+            <Label Grid.Column="4" Text="FPS" Style="{StaticResource LogHeader}" HorizontalTextAlignment="Center" />
+            <Label Grid.Column="5" Text="NOTES" Style="{StaticResource LogHeader}" />
+        </Grid>
+
+        <CollectionView x:Name="TakesView" Grid.Row="2" SelectionMode="Single"
+                        SelectionChanged="OnTakeSelected">
+            <CollectionView.EmptyView>
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="6" Padding="20,60">
+                    <Label Text="No takes logged yet" FontSize="18" TextColor="White" HorizontalTextAlignment="Center" />
+                    <Label Text="Every clap adds a row here." TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="core:TakeRecord">
+                    <Grid ColumnDefinitions="1.6*,*,*,0.8*,0.9*,2.2*" Padding="10,8" ColumnSpacing="8">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup Name="CommonStates">
+                                <VisualState Name="Normal">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor" Value="Transparent" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor" Value="#2B3340" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <VerticalStackLayout VerticalOptions="Center">
+                            <Label Text="{Binding TimeText}" Style="{StaticResource LogCellMono}" />
+                            <Label Text="{Binding DateAndShowText}" FontSize="11" TextColor="{StaticResource Muted}" LineBreakMode="TailTruncation" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="1" Text="{Binding Scene}" Style="{StaticResource LogCellBig}" />
+                        <Label Grid.Column="2" Text="{Binding Shot}" Style="{StaticResource LogCellBig}" />
+                        <Label Grid.Column="3" Text="{Binding Take}" Style="{StaticResource LogCellBig}" />
+                        <Label Grid.Column="4" Text="{Binding FpsText}" Style="{StaticResource LogCell}" HorizontalTextAlignment="Center" />
+                        <Label Grid.Column="5" Text="{Binding Notes}" Style="{StaticResource LogCell}" LineBreakMode="WordWrap" MaxLines="3" />
+                        <BoxView Grid.ColumnSpan="6" HeightRequest="1" Color="#2A2D33" VerticalOptions="End" Margin="-10,0,-10,-8" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

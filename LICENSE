@@ -1,6 +1,49 @@
+"Commons Clause" License Condition v1.0
+
+The Software is provided to you by the Licensor under the License, as defined
+below, subject to the following condition.
+
+Without limiting other conditions in the License, the grant of rights under the
+License will not include, and the License does not grant to you, the right to
+Sell the Software.
+
+For purposes of the foregoing, "Sell" means practicing any or all of the rights
+granted to you under the License to provide to third parties, for a fee or
+other consideration (including without limitation fees for hosting or
+consulting/support services related to the Software), a product or service
+whose value derives, entirely or substantially, from the functionality of the
+Software. Any license notice or attribution required by the License must also
+include this Commons Clause License Condition notice.
+
+Software: ClapSlate
+License:  MIT
+Licensor: TechD Applied Solutions
+
+Name and icon: this License does not grant any right to use the name
+"ClapSlate", the ClapSlate icon or logo, or any confusingly similar name or
+icon. The following brand files are not licensed under the MIT License below
+and remain Copyright (c) 2026 TechD Applied Solutions, all rights reserved:
+
+  src/ClapSlate/Resources/AppIcon/appicon.svg
+  src/ClapSlate/Resources/AppIcon/appiconfg.svg
+  src/ClapSlate/Resources/Splash/splash.svg
+  store-assets/icon-512.png
+  store-assets/feature-graphic-1024x500.png
+
+Anyone who distributes a modified version, or a build made from this source,
+must give it a different name and replace these files with their own icon.
+The attribution required by the License (keeping the copyright notice and
+this LICENSE file) is not a use of the name that this condition prohibits.
+
+Licenses that permit selling the Software, or other terms, are available by
+separate written agreement with TechD Applied Solutions
+(https://techdsolutions.net).
+
+-------------------------------------------------------------------------------
+
 MIT License
 
-Copyright (c) 2026 Derek Alfonso
+Copyright (c) 2026 TechD Applied Solutions
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

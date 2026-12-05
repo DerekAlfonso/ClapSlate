@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The clapboard screen. Designed landscape-first: in landscape the controls sit in a column on the
+  right and the board fills the rest; in portrait the controls move underneath. The switch happens in
+  SlatePage.xaml.cs (ApplyOrientation). Colors, fonts and sizes live in Resources/Styles.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:views="clr-namespace:ClapSlate.Views"
+             x:Class="ClapSlate.Views.SlatePage"
+             x:DataType="views:SlateViewModel"
+             Title="Slate"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource PageBackground}">
+
+    <Grid x:Name="Root" RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto"
+          Padding="12,8,12,12" RowSpacing="8" ColumnSpacing="12">
+
+        <!-- ===================== CLAPPER STICKS ===================== -->
+        <!-- Tapping anywhere on the sticks claps, same as the CLAP button (see OnStickTapped). -->
+        <Grid x:Name="StickArea" Grid.Row="0" RowDefinitions="*,Auto,Auto" RowSpacing="3" BackgroundColor="#01000000">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnStickTapped" />
+            </Grid.GestureRecognizers>
+            <BoxView x:Name="RiseSpacer" Grid.Row="0" Color="Transparent" HeightRequest="40" />
+            <GraphicsView x:Name="TopStick" Grid.Row="1" HeightRequest="34" AnchorX="0" AnchorY="1" />
+            <GraphicsView x:Name="BottomStick" Grid.Row="2" HeightRequest="34" />
+        </Grid>
+
+        <!-- Full-screen mode only: navigation and a hint, above the clapper's swing. -->
+        <HorizontalStackLayout x:Name="CornerNav" Grid.Row="0" Grid.ColumnSpan="2" Spacing="8" ZIndex="60"
+                               HorizontalOptions="Start" VerticalOptions="Start" IsVisible="False">
+            <Button Text="Log" Clicked="OnGoLog" Style="{StaticResource MiniButton}" />
+            <Button Text="Settings" Clicked="OnGoSettings" Style="{StaticResource MiniButton}" />
+            <Label IsVisible="{Binding IsReady}" TextColor="{StaticResource Muted}" FontSize="13" VerticalOptions="Center">
+                <Label.FormattedText>
+                    <FormattedString>
+                        <Span Text="Tap the clapper to clap" TextColor="White" FontAttributes="Bold" />
+                        <Span Text="  ·  countdown " />
+                        <Span Text="{Binding Settings.CountdownText}" />
+                    </FormattedString>
+                </Label.FormattedText>
+            </Label>
+        </HorizontalStackLayout>
+
+        <!-- ===================== BOARD ===================== -->
+        <Border x:Name="Board" Grid.Row="1"
+                Stroke="{Binding BoardStroke}" StrokeThickness="3"
+                BackgroundColor="{StaticResource BoardBackground}" Padding="0">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="6" />
+            </Border.StrokeShape>
+
+            <Grid RowDefinitions="0.75*,2*,*,0.75*" ColumnDefinitions="*,*,*">
+
+                <!-- SHOW TITLE (saved; still there after a restart) -->
+                <Border Grid.Row="0" Grid.ColumnSpan="3" Style="{StaticResource SlateCell}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Label Text="SHOW" Style="{StaticResource CellCaption}" VerticalOptions="Center" Margin="0" />
+                        <Entry x:Name="ShowEntry" Grid.Column="1" Text="{Binding ShowTitle}" IsVisible="{Binding IsReady}"
+                               Placeholder="Show / production title" Style="{StaticResource ShowEntry}" MaxLength="80"
+                               SemanticProperties.Description="Show title" />
+                        <Label Grid.Column="1" Text="{Binding ShowTitle}" IsVisible="{Binding IsLocked}"
+                               Style="{StaticResource ShowLabel}" />
+                    </Grid>
+                </Border>
+
+                <!-- SCENE -->
+                <Border x:Name="SceneCell" Grid.Row="1" Grid.Column="0" Style="{StaticResource SlateCell}">
+                    <Grid RowDefinitions="Auto,*">
+                        <Label Text="SCENE" Style="{StaticResource CellCaption}" />
+                        <Entry x:Name="SceneEntry" Grid.Row="1" Text="{Binding Scene}" IsVisible="{Binding IsReady}"
+                               Style="{StaticResource SlateNumberEntry}" Keyboard="Text" MaxLength="8"
+                               SemanticProperties.Description="Scene" />
+                        <Label Grid.Row="1" Text="{Binding Scene}" IsVisible="{Binding IsLocked}"
+                               Style="{StaticResource SlateNumberLabel}" />
+                    </Grid>
+                </Border>
+
+                <!-- SHOT -->
+                <Border x:Name="ShotCell" Grid.Row="1" Grid.Column="1" Style="{StaticResource SlateCell}">
+                    <Grid RowDefinitions="Auto,*">
+                        <Label Text="SHOT" Style="{StaticResource CellCaption}" />
+                        <Entry x:Name="ShotEntry" Grid.Row="1" Text="{Binding Shot}" IsVisible="{Binding IsReady}"
+                               Style="{StaticResource SlateNumberEntry}" Keyboard="Text" MaxLength="8"
+                               SemanticProperties.Description="Shot" />
+                        <Label Grid.Row="1" Text="{Binding Shot}" IsVisible="{Binding IsLocked}"
+                               Style="{StaticResource SlateNumberLabel}" />
+                    </Grid>
+                </Border>
+
+                <!-- TAKE -->
+                <Border x:Name="TakeCell" Grid.Row="1" Grid.Column="2" Style="{StaticResource SlateCell}">
+                    <Grid RowDefinitions="Auto,*">
+                        <Label Text="TAKE" Style="{StaticResource CellCaption}" />
+                        <Entry x:Name="TakeEntry" Grid.Row="1" Text="{Binding Take}" IsVisible="{Binding IsReady}"
+                               Style="{StaticResource SlateNumberEntry}" Keyboard="Numeric" MaxLength="4"
+                               SemanticProperties.Description="Take" />
+                        <Label Grid.Row="1" Text="{Binding Take}" IsVisible="{Binding IsLocked}"
+                               Style="{StaticResource SlateNumberLabel}" />
+                    </Grid>
+                </Border>
+
+                <!-- DATE -->
+                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource SlateCell}">
+                    <Grid RowDefinitions="Auto,*">
+                        <Label Text="DATE" Style="{StaticResource CellCaption}" />
+                        <Label Grid.Row="1" Text="{Binding DateText}" Style="{StaticResource InfoLabel}" />
+                    </Grid>
+                </Border>
+
+                <!-- TIME: tap to swap time of day and timecode (which one is large) -->
+                <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource SlateCell}" BackgroundColor="#01000000"
+                        SemanticProperties.Description="Time. Tap to swap time of day and timecode.">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnTimeTapped" />
+                    </Border.GestureRecognizers>
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <Label Text="{Binding TimeCaption}" Style="{StaticResource CellCaption}" />
+                        <Label Grid.Row="1" Text="{Binding PrimaryTimeText}" Style="{StaticResource InfoLabel}" />
+                        <Label x:Name="SubTimeLabel" Grid.Row="2" Text="{Binding SecondaryTimeText}" Style="{StaticResource SubInfoLabel}" />
+                    </Grid>
+                </Border>
+
+                <!-- FPS -->
+                <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource SlateCell}">
+                    <Grid RowDefinitions="Auto,*">
+                        <Label Text="FPS" Style="{StaticResource CellCaption}" />
+                        <Picker x:Name="FpsPicker" Grid.Row="1" Title="Frames per second"
+                                ItemsSource="{Binding FrameRateOptions}" SelectedItem="{Binding FpsText}"
+                                IsVisible="{Binding IsReady}" Style="{StaticResource FpsPicker}" />
+                        <Label Grid.Row="1" Text="{Binding FpsText}" IsVisible="{Binding IsLocked}"
+                               Style="{StaticResource InfoLabel}" />
+                    </Grid>
+                </Border>
+
+                <!-- NOTES -->
+                <Border Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource SlateCell}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Label Text="NOTES" Style="{StaticResource CellCaption}" VerticalOptions="Center" Margin="0" />
+                        <Entry x:Name="NotesEntry" Grid.Column="1" Text="{Binding Notes}" IsVisible="{Binding IsReady}"
+                               Placeholder="Lens, filter, MOS, roll, comments..." Style="{StaticResource NotesEntry}"
+                               SemanticProperties.Description="Notes" />
+                        <Label Grid.Column="1" Text="{Binding Notes}" IsVisible="{Binding IsLocked}"
+                               Style="{StaticResource NotesLabel}" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Countdown overlay (over the board). Tap to cancel. -->
+        <Border x:Name="CountdownOverlay" Grid.Row="1" IsVisible="{Binding IsCounting}"
+                BackgroundColor="{Binding CountdownColor}" StrokeThickness="0" ZIndex="50">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="6" />
+            </Border.StrokeShape>
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnCancelCountdown" />
+            </Border.GestureRecognizers>
+            <Grid RowDefinitions="*,Auto">
+                <Label Text="{Binding CountdownValue}" FontSize="{DynamicResource CountdownFontSize}"
+                       FontAttributes="Bold" TextColor="White"
+                       HorizontalOptions="Center" VerticalOptions="Center" />
+                <Label Grid.Row="1" Text="Tap to cancel" TextColor="#DDFFFFFF" FontSize="14"
+                       HorizontalOptions="Center" Margin="0,0,0,10" />
+            </Grid>
+        </Border>
+
+        <!-- ===================== CONTROLS (right column in landscape, bottom row in portrait) ===================== -->
+        <Grid x:Name="ControlsPanel" Grid.Row="2" RowDefinitions="*,Auto" RowSpacing="10">
+
+            <Grid x:Name="ReadyPanel" IsVisible="{Binding IsReady}" RowSpacing="10" ColumnSpacing="12">
+                <VerticalStackLayout x:Name="CountdownBox" VerticalOptions="Center" HorizontalOptions="Center" Spacing="2">
+                    <Label Text="COUNTDOWN" Style="{StaticResource CellCaption}" HorizontalOptions="Center" Margin="0" />
+                    <HorizontalStackLayout Spacing="6" HorizontalOptions="Center">
+                        <Button Text="−" Clicked="OnCountdownMinus" Style="{StaticResource RoundButton}"
+                                SemanticProperties.Description="Decrease countdown" />
+                        <Label Text="{Binding Settings.CountdownText}" TextColor="White" FontSize="18"
+                               FontAttributes="Bold" WidthRequest="52" HorizontalTextAlignment="Center"
+                               VerticalOptions="Center" />
+                        <Button Text="+" Clicked="OnCountdownPlus" Style="{StaticResource RoundButton}"
+                                SemanticProperties.Description="Increase countdown" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+                <Button x:Name="ClapButton" Text="CLAP" Clicked="OnClapClicked" Style="{StaticResource ClapButton}" />
+            </Grid>
+
+            <Button Text="CANCEL" Clicked="OnCancelCountdown" IsVisible="{Binding IsCounting}"
+                    Style="{StaticResource CancelButton}" />
+
+            <Label IsVisible="{Binding IsHolding}" Style="{StaticResource HintLabel}">
+                <Label.FormattedText>
+                    <FormattedString>
+                        <Span Text="Tap anywhere" FontAttributes="Bold" TextColor="White" />
+                        <Span x:Name="HintTake" Text=" → next take&#10;" />
+                        <Span Text="Tap SHOT" FontAttributes="Bold" TextColor="White" />
+                        <Span x:Name="HintShot" Text=" → next shot&#10;" />
+                        <Span Text="Tap SCENE" FontAttributes="Bold" TextColor="White" />
+                        <Span x:Name="HintScene" Text=" → next scene" />
+                    </FormattedString>
+                </Label.FormattedText>
+            </Label>
+
+            <!-- Shown on landscape phones, where the tab bar is hidden to give the board more room. -->
+            <Grid x:Name="NavButtons" Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="False">
+                <Button Text="Log" Clicked="OnGoLog" Style="{StaticResource ToolButton}" />
+                <Button Grid.Column="1" Text="Settings" Clicked="OnGoSettings" Style="{StaticResource ToolButton}" />
+            </Grid>
+        </Grid>
+
+        <!-- After the clap: full-screen tap catcher. Position decides take / shot / scene. -->
+        <ContentView x:Name="HoldCatcher" Grid.RowSpan="3" Grid.ColumnSpan="2" Margin="-12,-8,-12,-12"
+                     IsVisible="{Binding IsHolding}" BackgroundColor="#01000000" ZIndex="100">
+            <ContentView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnHoldTapped" />
+            </ContentView.GestureRecognizers>
+        </ContentView>
+
+        <!-- Full-screen color flash at the clap -->
+        <BoxView x:Name="Flash" Grid.RowSpan="3" Grid.ColumnSpan="2" Margin="-12,-8,-12,-12" Opacity="0"
+                 InputTransparent="True" ZIndex="200" Color="White" />
+    </Grid>
+</ContentPage>
