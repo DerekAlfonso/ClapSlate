@@ -23,8 +23,9 @@
                 <TapGestureRecognizer Tapped="OnStickTapped" />
             </Grid.GestureRecognizers>
             <BoxView x:Name="RiseSpacer" Grid.Row="0" Color="Transparent" HeightRequest="40" />
-            <GraphicsView x:Name="TopStick" Grid.Row="1" HeightRequest="34" AnchorX="0" AnchorY="1" />
-            <GraphicsView x:Name="BottomStick" Grid.Row="2" HeightRequest="34" />
+            <!-- InputTransparent: on Android a GraphicsView swallows touches, so the tap must reach StickArea. -->
+            <GraphicsView x:Name="TopStick" Grid.Row="1" HeightRequest="34" AnchorX="0" AnchorY="1" InputTransparent="True" />
+            <GraphicsView x:Name="BottomStick" Grid.Row="2" HeightRequest="34" InputTransparent="True" />
         </Grid>
 
         <!-- Full-screen mode only: navigation and a hint, above the clapper's swing. -->
