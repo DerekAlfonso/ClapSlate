@@ -15,8 +15,8 @@
     <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
 
     <ApplicationTitle>ClapSlate</ApplicationTitle>
-    <ApplicationId>com.techd.clapstate</ApplicationId>
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationId>app.techd.clapslate</ApplicationId>
+    <ApplicationDisplayVersion>0.9</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
 
     <!-- Windows: plain .exe (no MSIX install), with the Windows App SDK bundled so it runs anywhere. -->
@@ -32,7 +32,8 @@
   <!--
     PlayStore configuration: a Release build that produces only the signed .aab for Google Play.
     Pick "PlayStore" in Visual Studio's configuration dropdown and build; the bundle lands in
-    bin\PlayStore\net10.0-android\com.techd.clapstate-Signed.aab.
+    build\<ApplicationDisplayVersion>\app.techd.clapslate-Signed.aab at the repository root
+    (git-ignored), e.g. build\0.9\. Give every new build a new ApplicationDisplayVersion and a higher ApplicationVersion.
     The SDKs key their release defaults on Configuration == 'Release', so they are repeated here.
     Signing comes from android-signing.props next to this file (git-ignored; see android-signing.props.example).
   -->
@@ -52,6 +53,8 @@
     <PublishTrimmed>true</PublishTrimmed>
     <RunAOTCompilation>true</RunAOTCompilation>
     <AndroidKeyStore>true</AndroidKeyStore>
+    <OutputPath>$(MSBuildThisFileDirectory)..\build\$(ApplicationDisplayVersion)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
 
   <Import Project="android-signing.props" Condition="'$(Configuration)' == 'PlayStore' and Exists('android-signing.props')" />
@@ -59,6 +62,27 @@
   <Target Name="CheckPlayStoreSigning" BeforeTargets="Build"
           Condition="'$(Configuration)' == 'PlayStore' and '$(AndroidSigningKeyStore)' == ''">
     <Error Text="PlayStore builds need an upload key. Copy src\android-signing.props.example to src\android-signing.props and fill it in." />
+  </Target>
+
+  <!-- Inside Visual Studio, Build only compiles; the Android SDK packages on Deploy/Archive. Package here so Build makes the .aab. -->
+  <Target Name="PlayStorePackage" AfterTargets="Build" DependsOnTargets="SignAndroidPackage"
+          Condition="'$(Configuration)' == 'PlayStore' and '$(BuildingInsideVisualStudio)' == 'true' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
+
+  <!--
+    native-debug-symbols.zip for Play Console (App bundle explorer → Downloads → Native debug symbols):
+    the bundle's native libraries laid out as <abi>/<lib>.so, the format Play expects. .NET ships no separate
+    .dbg files, so these carry the libraries' symbol tables, which is what Play can use here.
+  -->
+  <Target Name="PlayStoreNativeSymbols" AfterTargets="SignAndroidPackage"
+          Condition="'$(Configuration)' == 'PlayStore' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <PropertyGroup>
+      <_PlayStoreSignedAab>$(OutDir)$(ApplicationId)-Signed.aab</_PlayStoreSignedAab>
+      <_PlayStoreSymbolsDir>$(IntermediateOutputPath)playstore-symbols\</_PlayStoreSymbolsDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_PlayStoreSymbolsDir)" />
+    <Unzip SourceFiles="$(_PlayStoreSignedAab)" DestinationFolder="$(_PlayStoreSymbolsDir)" />
+    <ZipDirectory SourceDirectory="$(_PlayStoreSymbolsDir)base\lib" DestinationFile="$(OutDir)native-debug-symbols.zip" Overwrite="true" />
+    <Message Importance="high" Text="Play Store files: $(_PlayStoreSignedAab), $(OutDir)native-debug-symbols.zip" />
   </Target>
 
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">

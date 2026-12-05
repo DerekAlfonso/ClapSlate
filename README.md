@@ -7,7 +7,7 @@ modify and share with attribution; not to be sold without a separate license; th
 and icon are not licensed). See [LICENSE](LICENSE).
 Created by Derek Alfonso.
 
-- Android package name: `com.techd.clapstate` (permanent; never change it after the first Play upload)
+- Android package name: `app.techd.clapslate` (permanent; never change it after the first Play upload)
 - Privacy policy: https://techdsolutions.net/privacy
 
 ## Features
