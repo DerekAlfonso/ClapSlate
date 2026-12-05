@@ -8,7 +8,7 @@ and icon are not licensed). See [LICENSE](LICENSE).
 Created by Derek Alfonso.
 
 - Android package name: `app.techd.clapslate` (permanent; never change it after the first Play upload)
-- Privacy policy: https://techdsolutions.net/privacy
+- Privacy policy: https://techdsolutions.net/privacy-policy/clapslate/
 
 ## Features
 - **Landscape-first layout**: board on the left, countdown and CLAP in a right-hand column. On landscape phones
