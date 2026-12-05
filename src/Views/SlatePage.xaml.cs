@@ -33,7 +33,11 @@ public partial class SlatePage : ContentPage
         TopStick.Rotation = _openAngle;
 
         _vm.Settings.PropertyChanged += OnSettingChanged;
-        _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SlateViewModel.State)) LayoutForSize(); };
+        _vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SlateViewModel.State)) { LayoutForSize(); UpdateNotesOverflow(); }
+            else if (e.PropertyName == nameof(SlateViewModel.Notes)) FitNotes(); // e.g. cleared after a take
+        };
         _remote.Triggered += OnRemoteTriggered;
         ApplyStripeStyle();
         SizeChanged += (_, _) => LayoutForSize();
@@ -309,9 +313,75 @@ public partial class SlatePage : ContentPage
         Resources["InfoFontSize"] = info;
         Resources["SubInfoFontSize"] = Math.Max(9, info * 0.6);
         Resources["ShowFontSize"] = thin;
-        Resources["NotesFontSize"] = Math.Max(12, thin * 0.9);
+        _notesMaxFont = Math.Max(NotesMinFont, thin * 0.9);
+        FitNotes();
         Resources["CountdownFontSize"] = Math.Clamp(Math.Min(bh * 0.6, bw * 0.35), 60, 420);
     }
+
+    // ---------------- Notes: wrap, shrink to fit, flag overflow ----------------
+
+    const double NotesMinFont = 12;   // smallest notes text; below this the field turns yellow instead
+    const double EditorSidePadding = 10; // the editor's own left + right inset, which the measuring label lacks
+    double _notesMaxFont = 16;
+    bool _notesOverflow;
+
+    void OnNotesTextChanged(object? sender, TextChangedEventArgs e) => FitNotes();
+    void OnNotesAreaSizeChanged(object? sender, EventArgs e) => FitNotes();
+
+    /// <summary>
+    /// Largest notes font, from the row's size down to <see cref="NotesMinFont"/>, at which the wrapped text fits
+    /// the row. If it doesn't fit even at the minimum, the field is highlighted yellow: typing still works and the
+    /// full text is logged, but the slate shows only what fits.
+    /// </summary>
+    bool _fittingNotes;
+
+    void FitNotes()
+    {
+        double w = NotesMeasure.Width - EditorSidePadding, h = NotesMeasure.Height;
+        if (w <= 0 || h <= 0 || _fittingNotes) return;
+        _fittingNotes = true;
+        try { FitNotesCore(w, h); }
+        finally { _fittingNotes = false; }
+    }
+
+    void FitNotesCore(double w, double h)
+    {
+        string text = _vm.Notes;
+
+        double font = _notesMaxFont;
+        bool overflow = false;
+        if (!string.IsNullOrEmpty(text) && !Fits(_notesMaxFont))
+        {
+            if (!Fits(NotesMinFont)) { font = NotesMinFont; overflow = true; }
+            else
+            {
+                double lo = NotesMinFont, hi = _notesMaxFont; // lo fits, hi doesn't
+                while (hi - lo > 0.5)
+                {
+                    double mid = (lo + hi) / 2;
+                    if (Fits(mid)) lo = mid; else hi = mid;
+                }
+                font = lo;
+            }
+        }
+
+        Resources["NotesFontSize"] = font;
+        NotesLabel.MaxLines = Math.Max(1, (int)(h / (font * 1.2)));
+        _notesOverflow = overflow;
+        UpdateNotesOverflow();
+        // Overflowing text starts at the top so the field scrolls from the first line, not the middle.
+        NotesEntry.VerticalTextAlignment = overflow ? TextAlignment.Start : TextAlignment.Center;
+
+        bool Fits(double size)
+        {
+            NotesMeasure.FontSize = size;
+            NotesMeasure.Text = text;
+            return NotesMeasure.Measure(w, double.PositiveInfinity).Height <= h;
+        }
+    }
+
+    /// <summary>The yellow overflow warning is for whoever is typing; it never shows on camera after the clap.</summary>
+    void UpdateNotesOverflow() => NotesOverflow.IsVisible = _notesOverflow && _vm.IsReady;
 
     /// <summary>Tap the TIME box: swap which of time of day / timecode is shown large.</summary>
     void OnTimeTapped(object? sender, TappedEventArgs e)

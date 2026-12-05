@@ -140,10 +140,16 @@
                 <Border Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource SlateCell}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                         <Label Text="NOTES" Style="{StaticResource CellCaption}" VerticalOptions="Center" Margin="0" />
-                        <Entry x:Name="NotesEntry" Grid.Column="1" Text="{Binding Notes}" IsVisible="{Binding IsReady}"
-                               Placeholder="Lens, filter, MOS, roll, comments..." Style="{StaticResource NotesEntry}"
-                               SemanticProperties.Description="Notes" />
-                        <Label Grid.Column="1" Text="{Binding Notes}" IsVisible="{Binding IsLocked}"
+                        <!-- Notes wrap and shrink to fit the row (FitNotes). Below the minimum size the field turns
+                             yellow: typing still works and the full text is logged, but not all of it shows here. -->
+                        <Label x:Name="NotesMeasure" Grid.Column="1" Opacity="0" InputTransparent="True" ZIndex="-1"
+                               LineBreakMode="WordWrap" SizeChanged="OnNotesAreaSizeChanged" />
+                        <BoxView x:Name="NotesOverflow" Grid.Column="1" Color="#4DFFD60A" CornerRadius="4"
+                                 IsVisible="False" InputTransparent="True" Margin="-6,0" />
+                        <Editor x:Name="NotesEntry" Grid.Column="1" Text="{Binding Notes}" IsVisible="{Binding IsReady}"
+                                Placeholder="Lens, filter, MOS, roll, comments..." Style="{StaticResource NotesEditor}"
+                                TextChanged="OnNotesTextChanged" SemanticProperties.Description="Notes" />
+                        <Label x:Name="NotesLabel" Grid.Column="1" Text="{Binding Notes}" IsVisible="{Binding IsLocked}"
                                Style="{StaticResource NotesLabel}" />
                     </Grid>
                 </Border>

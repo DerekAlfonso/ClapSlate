@@ -85,13 +85,15 @@
         <Setter Property="TitleColor" Value="{StaticResource Muted}" />
     </Style>
 
-    <Style x:Key="NotesEntry" TargetType="Entry">
+    <!-- Multi-line, left-aligned notes that fill their row; SlatePage.FitNotes sets the size and the overflow highlight. -->
+    <Style x:Key="NotesEditor" TargetType="Editor">
         <Setter Property="TextColor" Value="{StaticResource Chalk}" />
         <Setter Property="PlaceholderColor" Value="#5E636C" />
         <Setter Property="FontSize" Value="{DynamicResource NotesFontSize}" />
-        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="HorizontalTextAlignment" Value="Start" />
+        <Setter Property="VerticalTextAlignment" Value="Center" />
+        <Setter Property="AutoSize" Value="Disabled" />
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="ClearButtonVisibility" Value="WhileEditing" />
     </Style>
 
     <Style x:Key="ShowEntry" TargetType="Entry">
@@ -116,9 +118,10 @@
     <Style x:Key="NotesLabel" TargetType="Label">
         <Setter Property="TextColor" Value="{StaticResource Chalk}" />
         <Setter Property="FontSize" Value="{DynamicResource NotesFontSize}" />
+        <Setter Property="HorizontalTextAlignment" Value="Start" />
         <Setter Property="VerticalTextAlignment" Value="Center" />
         <Setter Property="LineBreakMode" Value="TailTruncation" />
-        <Setter Property="MaxLines" Value="2" />
+        <!-- MaxLines is set by SlatePage.FitNotes to as many lines as the row holds. -->
     </Style>
 
     <!-- ===== Buttons ===== -->

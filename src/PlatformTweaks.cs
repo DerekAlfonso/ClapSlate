@@ -23,6 +23,17 @@ static class PlatformTweaks
             handler.PlatformView.BorderStyle = UIKit.UITextBorderStyle.None;
 #endif
         });
+        EditorHandler.Mapper.AppendToMapping("SlateBorderless", (handler, view) =>
+        {
+#if ANDROID
+            handler.PlatformView.BackgroundTintList =
+                Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+            var pv = handler.PlatformView;
+            pv.SetPadding(pv.PaddingLeft, 0, pv.PaddingRight, 0);
+#elif WINDOWS
+            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
+#endif
+        });
         PickerHandler.Mapper.AppendToMapping("SlateBorderless", (handler, view) =>
         {
 #if ANDROID
