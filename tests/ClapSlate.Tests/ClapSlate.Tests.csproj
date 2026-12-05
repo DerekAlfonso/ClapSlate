@@ -8,10 +8,10 @@
   </PropertyGroup>
   <!-- The platform-independent core is compiled straight into the tests (no MAUI needed). -->
   <ItemGroup>
-    <Compile Include="..\..\src\ClapSlate\Core\SlateFormat.cs" Link="Core\SlateFormat.cs" />
-    <Compile Include="..\..\src\ClapSlate\Core\CsvExport.cs" Link="Core\CsvExport.cs" />
-    <Compile Include="..\..\src\ClapSlate\Core\TakeRecord.cs" Link="Core\TakeRecord.cs" />
-    <Compile Include="..\..\src\ClapSlate\Core\WavSynth.cs" Link="Core\WavSynth.cs" />
+    <Compile Include="..\..\src\Core\SlateFormat.cs" Link="Core\SlateFormat.cs" />
+    <Compile Include="..\..\src\Core\CsvExport.cs" Link="Core\CsvExport.cs" />
+    <Compile Include="..\..\src\Core\TakeRecord.cs" Link="Core\TakeRecord.cs" />
+    <Compile Include="..\..\src\Core\WavSynth.cs" Link="Core\WavSynth.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />

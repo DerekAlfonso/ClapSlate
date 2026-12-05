@@ -1,0 +1,18 @@
+<!--
+  Upload-key settings for the PlayStore build configuration.
+  Copy this file to android-signing.props (same folder; it is git-ignored) and fill it in.
+
+  Make an upload key once, if you don't have one (keytool ships with the JDK that Visual Studio installs):
+    keytool -genkeypair -v -keystore clapslate-upload.keystore -alias clapslate -keyalg RSA -keysize 2048 -validity 10000
+
+  Keep the keystore and its passwords out of the repository and backed up somewhere safe.
+  Passwords may be given as env:VARIABLE_NAME or file:C:\path\to\file instead of plain text.
+-->
+<Project>
+  <PropertyGroup>
+    <AndroidSigningKeyStore>C:\path\to\clapslate-upload.keystore</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>clapslate</AndroidSigningKeyAlias>
+    <AndroidSigningStorePass>env:CLAPSLATE_KEYSTORE_PASS</AndroidSigningStorePass>
+    <AndroidSigningKeyPass>env:CLAPSLATE_KEYSTORE_PASS</AndroidSigningKeyPass>
+  </PropertyGroup>
+</Project>

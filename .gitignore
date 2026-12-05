@@ -5,3 +5,6 @@ obj/
 *.apk
 *.aab
 dist/
+android-signing.props
+*.keystore
+*.jks
