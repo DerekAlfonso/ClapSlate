@@ -38,6 +38,7 @@ Arguments: `$ARGUMENTS`. The first word is the track (internal, closed, open, pr
    Remove-Item -Recurse -Force H:\Source\ClapSlate\src\obj\PlayStore -ErrorAction SilentlyContinue
    & $msb H:\Source\ClapSlate\ClapSlate.sln -restore -p:Configuration=PlayStore -p:BuildingInsideVisualStudio=true -nodeReuse:false -v:minimal -nologo
    ```
+   If it fails with `Precompiling failed … IndexOutOfRangeException … PrecompileLibraryParallel` (a race in the Mono AOT task, seen once), retry once unchanged; if it fails again, retry with `-p:_DisableParallelAot=true` (slower, single-threaded AOT).
    Never print or echo the keystore password. If `android-signing.props` or the env var is missing, stop and tell the user what to set up; do not create a keystore for them.
 
 4. **Verify the bundle.** `build/<version>/app.techd.clapslate-Signed.aab` must exist and be newer than the build start. Check the signer with the JDK's keytool (`C:\Program Files\Android\openjdk\jdk-*\bin\keytool.exe -printcert -jarfile <aab>`): the SHA-256 must match the upload key above. If it doesn't, stop: Play will reject it. Also check that `native-debug-symbols.zip` is in the same folder and newer than the build start; the zip should hold `arm64-v8a/` and `x86_64/` folders of `.so` files.
