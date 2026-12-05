@@ -45,7 +45,7 @@ public sealed class SettingsService : ObservableObject
         _volumeButtonsClap = _p.Get(nameof(VolumeButtonsClap), false);
         _mediaButtonClap = _p.Get(nameof(MediaButtonClap), false);
         _orientationIndex = _p.Get(nameof(OrientationIndex), 0);
-        _clapperLayoutIndex = _p.Get(nameof(ClapperLayoutIndex), 0);
+        _clapperLayoutIndex = _p.Get(nameof(ClapperLayoutIndex), 1); // default: Expand after clap
         SlateFormat.DisplayUse24Hour = Use24Hour;
     }
 
@@ -69,7 +69,7 @@ public sealed class SettingsService : ObservableObject
     public IReadOnlyList<string> OrientationNames { get; } = ["Rotate freely", "Lock to landscape", "Lock to portrait"];
 
     public IReadOnlyList<string> ClapperLayoutNames { get; } =
-        ["Standard (CLAP button)", "Expand after clap", "Always full screen (tap clapper)"];
+        ["Always show CLAP button", "Expand after clap", "Full screen - No CLAP button, tap clapper"];
 
     /// <summary>Orientation locking only means something on phones/tablets.</summary>
     public bool SupportsOrientationLock => DeviceInfo.Current.Platform == DevicePlatform.Android;
@@ -274,11 +274,24 @@ public sealed class SettingsService : ObservableObject
 
     static string BoardSplitKey(bool landscape) => landscape ? "BoardSplitLandscape" : "BoardSplitPortrait";
 
+    /// <summary>
+    /// Share of the board below the SHOW row given to the NOTES row, set by dragging the line above NOTES.
+    /// Saved separately for portrait and landscape; null = not set (the slate's default, one line of notes).
+    /// </summary>
+    public double? GetBoardNotes(bool landscape) =>
+        _p.ContainsKey(BoardNotesKey(landscape)) ? _p.Get(BoardNotesKey(landscape), 0.0) : null;
+
+    public void SetBoardNotes(bool landscape, double share) => _p.Set(BoardNotesKey(landscape), share);
+
+    static string BoardNotesKey(bool landscape) => landscape ? "BoardNotesLandscape" : "BoardNotesPortrait";
+
     /// <summary>Settings → Reset: back to the default row heights in both orientations (the slate re-lays out on the change).</summary>
     public void ResetBoardSplit()
     {
         _p.Remove(BoardSplitKey(true));
         _p.Remove(BoardSplitKey(false));
+        _p.Remove(BoardNotesKey(true));
+        _p.Remove(BoardNotesKey(false));
         OnPropertyChanged(BoardSplitChanged);
     }
 

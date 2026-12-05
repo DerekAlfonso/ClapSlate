@@ -21,13 +21,13 @@
                         Style="{StaticResource SettingPicker}" MinimumWidthRequest="240" />
             </Grid>
             <Label Style="{StaticResource SettingHelp}"
-                   Text="Expand after clap: pressing CLAP widens the clapper over the button area; your next tap returns it to normal.&#10;Always full screen: no CLAP button. Tap the top clapper stick to clap. Countdown length is set below." />
+                   Text="Expand after clap: pressing CLAP widens the clapper over the button area; your next tap returns it to normal.&#10;Full screen: no CLAP button. Tap the top clapper stick to clap. Countdown length is set below." />
             <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
                 <Label Text="Board row heights" Style="{StaticResource SettingLabel}" />
                 <Button Grid.Column="1" Text="Reset" Clicked="OnResetBoardLayout" Style="{StaticResource ToolButton}" />
             </Grid>
             <Label Style="{StaticResource SettingHelp}"
-                   Text="On the slate, drag the line between the SCENE / SHOT / TAKE row and the DATE / TIME / FPS row up or down to resize them; the text resizes to fit. Portrait and landscape each remember their own size. Reset returns both to the defaults." />
+                   Text="On the slate, drag the line between the SCENE / SHOT / TAKE row and the DATE / TIME / FPS row up or down to resize them; the text resizes to fit. Drag the line above NOTES to make room for more lines of notes. Portrait and landscape each remember their own sizes. Reset returns both to the defaults." />
 
             <Label Text="COUNTDOWN" Style="{StaticResource SectionHeader}" />
             <Grid ColumnDefinitions="*,Auto,Auto" Style="{StaticResource SettingRow}">
@@ -128,7 +128,7 @@
 
             <Label Text="HOW IT WORKS" Style="{StaticResource SectionHeader}" />
             <Label Style="{StaticResource SettingHelp}" FontSize="14" LineHeight="1.3"
-                   Text="Enter the show title, scene, shot, take, FPS and notes (they are remembered between launches), then press CLAP (or, in full-screen mode, tap the top clapper). After the countdown the sticks close with a sound and flash, and the take is logged with the time of day to the millisecond.&#10;&#10;The numbers stay on screen until you tap:&#10;  •  anywhere → next take&#10;  •  the SHOT box → next shot, take 1&#10;  •  the SCENE box → next scene, shot 1, take 1&#10;&#10;Open the Log tab to share the takes as CSV (email, Drive, Messages...) or save the file.&#10;&#10;Tap the TIME box to swap time of day and timecode." />
+                   Text="Enter the show title, scene, shot, take, FPS and notes (they are remembered between launches), then press CLAP (or, in full-screen mode, tap the top clapper). After the countdown the sticks close with a sound and flash, and the take is logged with the time of day to the millisecond.&#10;&#10;The numbers stay on screen until you tap:&#10;  •  anywhere (or drag) → next take&#10;  •  the SHOT box → next shot, take 1&#10;  •  the SCENE box → next scene, shot 1, take 1&#10;&#10;Open the Log tab to share the takes as CSV (email, Drive, Messages...) or save the file.&#10;&#10;Tap the TIME box to swap time of day and timecode." />
 
             <BoxView HeightRequest="1" Color="#2A2D33" Margin="0,28,0,12" />
             <Label Text="Created By: Derek Alfonso" TextColor="{StaticResource Muted}" FontSize="14"

@@ -33,7 +33,17 @@ public static class SlateFormat
     {
         int nominal = fps <= 0 ? 0 : (int)Math.Round(fps);
         int frame = nominal == 0 ? 0 : Math.Min(nominal - 1, t.Millisecond * nominal / 1000);
-        return string.Create(Inv, $"{t.Hour:00}:{t.Minute:00}:{t.Second:00}:{frame:00}");
+        return string.Create(Inv, $"{t.Hour:00}:{t.Minute:00}:{t.Second:00}:{Frames(frame, nominal)}");
+    }
+
+    /// <summary>
+    /// The frame field, zero-padded to the digits of the highest frame at this rate (at least two), so the
+    /// timecode keeps one length while it counts: 120 fps shows 000-119, not 0-119.
+    /// </summary>
+    static string Frames(int frame, int nominal)
+    {
+        int digits = Math.Max(2, (Math.Max(1, nominal) - 1).ToString(Inv).Length);
+        return frame.ToString(Inv).PadLeft(digits, '0');
     }
 
     /// <summary>
@@ -47,8 +57,8 @@ public static class SlateFormat
         int nominal = fps <= 0 ? 0 : (int)Math.Round(fps);
         int frame = nominal == 0 ? 0 : Math.Min(nominal - 1, elapsed.Milliseconds * nominal / 1000);
         return showHours
-            ? string.Create(Inv, $"{(int)elapsed.TotalHours % 24:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}:{frame:00}")
-            : string.Create(Inv, $"{(int)elapsed.TotalMinutes:00}:{elapsed.Seconds:00}:{frame:00}");
+            ? string.Create(Inv, $"{(int)elapsed.TotalHours % 24:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}:{Frames(frame, nominal)}")
+            : string.Create(Inv, $"{(int)elapsed.TotalMinutes:00}:{elapsed.Seconds:00}:{Frames(frame, nominal)}");
     }
 
     /// <summary>

@@ -52,7 +52,7 @@
                 <RoundRectangle CornerRadius="6" />
             </Border.StrokeShape>
 
-            <!-- Row heights are set in code (ApplyBoardSplit): the line between the numbers and DATE/TIME/FPS rows can be dragged. -->
+            <!-- Row heights are set in code (ApplyBoardSplit): the lines above DATE/TIME/FPS and above NOTES can be dragged. -->
             <Grid x:Name="BoardGrid" RowDefinitions="0.75*,2*,*,0.75*" ColumnDefinitions="*,*,*">
 
                 <!-- SHOW TITLE (saved; still there after a restart) -->
@@ -182,21 +182,32 @@
                                Style="{StaticResource NotesLabel}" />
                     </Grid>
                 </Border>
-
-                <!-- Drag handle on the line between the numbers row and the DATE/TIME/FPS row: drag up or down to
-                     trade height between them; the text resizes to fit. The grip shows only while dragging. It sits
-                     mostly above the line (the numbers row's empty bottom) so it doesn't cover the TIME box's GTC icons. -->
-                <Grid x:Name="SplitHandle" Grid.Row="2" Grid.ColumnSpan="3" VerticalOptions="Start"
-                      HeightRequest="32" TranslationY="-26" ZIndex="10" BackgroundColor="#01000000"
-                      SemanticProperties.Description="Drag up or down to resize the rows">
-                    <Grid.GestureRecognizers>
-                        <PanGestureRecognizer PanUpdated="OnSplitPan" />
-                    </Grid.GestureRecognizers>
-                    <BoxView x:Name="SplitGrip" Color="{StaticResource Muted}" HeightRequest="5" WidthRequest="72"
-                             CornerRadius="3" HorizontalOptions="Center" VerticalOptions="Center" Opacity="0" />
-                </Grid>
             </Grid>
         </Border>
+
+        <!-- Drag handles on the board's row lines, positioned in code (PlaceHandles). They sit above the
+             after-clap tap catcher, so a drag after the clap also unlocks the slate (next take) and resizes.
+             SplitHandle: the line between the numbers row and DATE/TIME/FPS; it sits mostly above the line (the
+             numbers row's empty bottom) so it doesn't cover the TIME box's GTC icons.
+             NotesHandle: the line above NOTES. The grips show only while dragging. -->
+        <Grid x:Name="SplitHandle" Grid.Row="1" VerticalOptions="Start" HeightRequest="32" ZIndex="110"
+              BackgroundColor="#01000000" SemanticProperties.Description="Drag up or down to resize the rows">
+            <Grid.GestureRecognizers>
+                <PanGestureRecognizer PanUpdated="OnSplitPan" />
+                <TapGestureRecognizer Tapped="OnHandleTapped" />
+            </Grid.GestureRecognizers>
+            <BoxView x:Name="SplitGrip" Color="{StaticResource Muted}" HeightRequest="5" WidthRequest="72"
+                     CornerRadius="3" HorizontalOptions="Center" VerticalOptions="Center" Opacity="0" />
+        </Grid>
+        <Grid x:Name="NotesHandle" Grid.Row="1" VerticalOptions="Start" HeightRequest="24" ZIndex="110"
+              BackgroundColor="#01000000" SemanticProperties.Description="Drag up or down to resize the notes">
+            <Grid.GestureRecognizers>
+                <PanGestureRecognizer PanUpdated="OnNotesPan" />
+                <TapGestureRecognizer Tapped="OnHandleTapped" />
+            </Grid.GestureRecognizers>
+            <BoxView x:Name="NotesGrip" Color="{StaticResource Muted}" HeightRequest="5" WidthRequest="72"
+                     CornerRadius="3" HorizontalOptions="Center" VerticalOptions="Center" Opacity="0" />
+        </Grid>
 
         <!-- Countdown overlay (over the board). Tap to cancel. -->
         <Border x:Name="CountdownOverlay" Grid.Row="1" IsVisible="{Binding IsCounting}"
@@ -263,6 +274,8 @@
                      IsVisible="{Binding IsHolding}" BackgroundColor="#01000000" ZIndex="100">
             <ContentView.GestureRecognizers>
                 <TapGestureRecognizer Tapped="OnHoldTapped" />
+                <!-- A drag also unlocks (next take), for anyone who doesn't notice the slate is still showing the clap. -->
+                <PanGestureRecognizer PanUpdated="OnHoldPan" />
             </ContentView.GestureRecognizers>
         </ContentView>
 

@@ -41,7 +41,7 @@ public partial class SlatePage : ContentPage
         _remote.Triggered += OnRemoteTriggered;
         ApplyStripeStyle();
         SizeChanged += (_, _) => LayoutForSize();
-        Board.SizeChanged += (_, _) => ApplyBoardSplit(); // re-clamps the saved split for the new size, then sizes the text // re-clamps the saved split for the new height, then sizes the text
+        Board.SizeChanged += (_, _) => ApplyBoardSplit(); // re-clamps the saved row heights for the new size, then sizes the text
     }
 
     protected override void OnAppearing()
@@ -143,6 +143,10 @@ public partial class SlatePage : ContentPage
         Grid.SetColumnSpan(StickArea, span);
         Grid.SetColumnSpan(Board, span);
         Grid.SetColumnSpan(CountdownOverlay, span);
+        Grid.SetColumnSpan(SplitHandle, span);
+        Grid.SetColumnSpan(NotesHandle, span);
+        // The handles sit above the countdown overlay, so hide them while it's up (a tap there cancels).
+        SplitHandle.IsVisible = NotesHandle.IsVisible = !_vm.IsCounting;
         if (landscape) ControlsPanel.WidthRequest = Math.Clamp(w * 0.2, 170, 260);
 
         // Stick thickness and how far the top stick swings open, kept small enough on short
@@ -197,13 +201,19 @@ public partial class SlatePage : ContentPage
         }
     }
 
-    // ---------------- Board rows (drag the line between the numbers and DATE/TIME/FPS) ----------------
+    // ---------------- Board rows (drag the lines above DATE/TIME/FPS and above NOTES) ----------------
 
-    const double ThinRowUnits = 0.75;   // SHOW and NOTES rows
-    const double MiddleUnits = 3;       // numbers row + DATE/TIME/FPS row
+    // SHOW is a fixed sixth of the board. The rest ("flex") is NOTES (share _notes) and, above it, the numbers and
+    // DATE/TIME/FPS rows, which divide what's left by _split.
+    const double ShowShare = 1.0 / 6;
+    const double DefaultNotes = 0.2;    // one line of notes, as before NOTES could be resized
+    const double NotesMinHeight = 30;   // caption + one 12 pt line
+    const double NumbersMinHeight = 64; // caption + digits
+    const double InfoMinHeight = 52;    // caption + one line
     bool _compact;                      // landscape phone: short board, its own split, single time line
-    double _split = 2.0 / 3;            // share of MiddleUnits given to the numbers row
-    double _panStartSplit;
+    double _split = 2.0 / 3;            // share of the numbers + DATE/TIME/FPS height given to the numbers row
+    double _notes = DefaultNotes;       // share of the flex height given to NOTES
+    double _panStartSplit, _panStartNotesH, _panNumbersH;
 
     /// <summary>The split saved for the current orientation, or the default: even on landscape phones, 2 : 1 elsewhere.</summary>
     double SavedSplit
@@ -212,9 +222,29 @@ public partial class SlatePage : ContentPage
         set => _vm.Settings.SetBoardSplit(_isLandscape == true, value);
     }
 
-    void ApplyBoardSplit(double? split = null)
+    double SavedNotes
     {
-        _split = ClampSplit(split ?? SavedSplit);
+        get => _vm.Settings.GetBoardNotes(_isLandscape == true) ?? DefaultNotes;
+        set => _vm.Settings.SetBoardNotes(_isLandscape == true, value);
+    }
+
+    double BoardInnerHeight => Board.Height - 2 * Board.StrokeThickness - Board.Padding.VerticalThickness;
+    double FlexHeight(double inner) => inner - Math.Round(inner * ShowShare);
+
+    /// <summary>Row heights (SHOW, numbers, DATE/TIME/FPS, NOTES) for a board of inner height <paramref name="inner"/>.</summary>
+    (double show, double numbers, double info, double notes) RowHeights(double inner)
+    {
+        double show = Math.Round(inner * ShowShare), flex = inner - show;
+        double notes = Math.Round(flex * _notes), middle = flex - notes;
+        double numbers = Math.Round(middle * _split);
+        return (show, numbers, middle - numbers, notes);
+    }
+
+    void ApplyBoardSplit(double? split = null, double? notes = null)
+    {
+        double inner = BoardInnerHeight;
+        _notes = ClampNotes(notes ?? SavedNotes, inner);
+        _split = ClampSplit(split ?? SavedSplit, FlexHeight(inner) * (1 - _notes));
         // Exact sizes, not star ratios: MAUI's star sizing sometimes left the grid short of the board (a gap under
         // NOTES; at the clap in landscape, a band down the right side). Absolute rows and columns always add up to
         // the board's inner size.
@@ -226,42 +256,65 @@ public partial class SlatePage : ContentPage
             BoardGrid.ColumnDefinitions[1].Width = new GridLength(col);
             BoardGrid.ColumnDefinitions[2].Width = new GridLength(innerW - 2 * col);
         }
-        double inner = Board.Height - 2 * Board.StrokeThickness - Board.Padding.VerticalThickness;
         if (inner > 0)
         {
-            double unit = inner / (MiddleUnits + 2 * ThinRowUnits);
-            double numbers = Math.Round(unit * MiddleUnits * _split), thin = Math.Round(unit * ThinRowUnits);
-            BoardGrid.RowDefinitions[0].Height = new GridLength(thin);
+            var (show, numbers, info, notesH) = RowHeights(inner);
+            BoardGrid.RowDefinitions[0].Height = new GridLength(show);
             BoardGrid.RowDefinitions[1].Height = new GridLength(numbers);
-            BoardGrid.RowDefinitions[2].Height = new GridLength(inner - 2 * thin - numbers);
-            BoardGrid.RowDefinitions[3].Height = new GridLength(thin);
+            BoardGrid.RowDefinitions[2].Height = new GridLength(info);
+            BoardGrid.RowDefinitions[3].Height = new GridLength(notesH);
+            PlaceHandles(show, numbers, info);
         }
         SizeBoardText();
     }
 
-    /// <summary>Keep both rows tall enough for their caption and a readable line of text.</summary>
-    double ClampSplit(double split)
+    /// <summary>Put the drag handles on the row lines. They live outside the board (above the after-clap tap catcher).</summary>
+    void PlaceHandles(double show, double numbers, double info)
     {
-        double middle = Board.Height * MiddleUnits / (MiddleUnits + 2 * ThinRowUnits);
+        double top = Board.StrokeThickness + Board.Padding.Top;
+        double splitLine = top + show + numbers, notesLine = splitLine + info;
+        SplitHandle.Margin = new Thickness(0, splitLine - 26, 0, 0);
+        NotesHandle.Margin = new Thickness(0, notesLine - NotesHandle.HeightRequest / 2, 0, 0);
+    }
+
+    /// <summary>Keep both rows tall enough for their caption and a readable line of text.</summary>
+    static double ClampSplit(double split, double middle)
+    {
         if (middle <= 0) return Math.Clamp(split, 0.25, 0.8);
-        double min = Math.Clamp(64 / middle, 0.2, 0.5);      // numbers row: caption + digits
-        double max = Math.Clamp(1 - 52 / middle, 0.5, 0.85); // info row: caption + one line
+        double min = Math.Clamp(NumbersMinHeight / middle, 0.2, 0.5);
+        double max = Math.Clamp(1 - InfoMinHeight / middle, 0.5, 0.85);
         return Math.Clamp(split, min, max);
+    }
+
+    /// <summary>NOTES: at least one line; at most what leaves the numbers and DATE/TIME/FPS rows their minimums.</summary>
+    double ClampNotes(double share, double inner)
+    {
+        double flex = FlexHeight(inner);
+        if (flex <= 0) return Math.Clamp(share, 0.1, 0.6);
+        double min = NotesMinHeight / flex;
+        double max = Math.Min(0.7, (flex - NumbersMinHeight - InfoMinHeight) / flex);
+        return Math.Clamp(share, min, Math.Max(min, max));
+    }
+
+    void BeginRowDrag(BoxView grip)
+    {
+        UnlockAfterClap(); // a drag on the clap screen also moves on to the next take
+        grip.Opacity = 1;
+        foreach (var field in new VisualElement[] { ShowEntry, SceneEntry, ShotEntry, TakeEntry, NotesEntry })
+            field.Unfocus();
     }
 
     void OnSplitPan(object? sender, PanUpdatedEventArgs e)
     {
-        double middle = Board.Height * MiddleUnits / (MiddleUnits + 2 * ThinRowUnits);
+        double middle = FlexHeight(BoardInnerHeight) * (1 - _notes);
         switch (e.StatusType)
         {
             case GestureStatus.Started:
                 _panStartSplit = _split;
-                SplitGrip.Opacity = 1;
-                foreach (var field in new VisualElement[] { ShowEntry, SceneEntry, ShotEntry, TakeEntry, NotesEntry })
-                    field.Unfocus();
+                BeginRowDrag(SplitGrip);
                 break;
             case GestureStatus.Running when middle > 0:
-                ApplyBoardSplit(_panStartSplit + e.TotalY / middle);
+                ApplyBoardSplit(_panStartSplit + e.TotalY / middle, _notes);
                 break;
             case GestureStatus.Completed:
             case GestureStatus.Canceled:
@@ -269,6 +322,38 @@ public partial class SlatePage : ContentPage
                 SavedSplit = _split;
                 break;
         }
+    }
+
+    /// <summary>Drag the line above NOTES: NOTES grows or shrinks against DATE/TIME/FPS; the numbers row keeps its height.</summary>
+    void OnNotesPan(object? sender, PanUpdatedEventArgs e)
+    {
+        double flex = FlexHeight(BoardInnerHeight);
+        switch (e.StatusType)
+        {
+            case GestureStatus.Started:
+                _panStartNotesH = flex * _notes;
+                _panNumbersH = flex * (1 - _notes) * _split;
+                BeginRowDrag(NotesGrip);
+                break;
+            case GestureStatus.Running when flex > 0:
+                double notes = ClampNotes((_panStartNotesH - e.TotalY) / flex, BoardInnerHeight);
+                double middle = flex * (1 - notes);
+                ApplyBoardSplit(_panNumbersH / middle, notes);
+                break;
+            case GestureStatus.Completed:
+            case GestureStatus.Canceled:
+                NotesGrip.Opacity = 0;
+                SavedNotes = _notes;
+                SavedSplit = _split;
+                break;
+        }
+    }
+
+    /// <summary>A tap on a drag handle: after the clap it counts as a tap on the slate; while editing, the notes handle focuses NOTES.</summary>
+    void OnHandleTapped(object? sender, TappedEventArgs e)
+    {
+        if (_vm.IsHolding) OnHoldTapped(sender, e);
+        else if (_vm.IsReady && sender == NotesHandle) NotesEntry.Focus();
     }
 
     bool _immersive;
@@ -303,11 +388,8 @@ public partial class SlatePage : ContentPage
         double bw = Board.Width, bh = Board.Height;
         if (bw <= 0 || bh <= 0) return;
 
-        const double rowUnits = 2 * ThinRowUnits + MiddleUnits;  // matches BoardGrid's RowDefinitions
         double cellW = bw / 3;
-        double numbersRowH = bh * MiddleUnits * _split / rowUnits;
-        double infoRowH = bh * MiddleUnits * (1 - _split) / rowUnits;
-        double thinRowH = bh * ThinRowUnits / rowUnits;
+        var (thinRowH, numbersRowH, infoRowH, _) = RowHeights(bh); // matches BoardGrid's rows (ApplyBoardSplit)
 
         double caption = Math.Clamp(Math.Min(infoRowH * 0.16, cellW * 0.06), 9, 18);
         double number = Math.Clamp(Math.Min(cellW * 0.36, (numbersRowH - caption * 1.6) * 0.72), 22, 180);
@@ -332,6 +414,7 @@ public partial class SlatePage : ContentPage
         Resources["InfoFontSize"] = info;
         Resources["SubInfoFontSize"] = Math.Max(9, info * 0.6);
         Resources["ShowFontSize"] = thin;
+        // From the SHOW row, not the NOTES row: a taller NOTES row holds more lines rather than bigger text.
         _notesMaxFont = Math.Max(NotesMinFont, thin * 0.9);
         FitNotes();
         Resources["CountdownFontSize"] = Math.Clamp(Math.Min(bh * 0.6, bw * 0.35), 60, 420);
@@ -559,12 +642,25 @@ public partial class SlatePage : ContentPage
 
     void OnHoldTapped(object? sender, TappedEventArgs e)
     {
-        if (!_vm.IsHolding) return;
+        if (!_vm.IsHolding || _busy) return;
 
         if (IsInside(SceneCell, e)) _vm.NextScene();
         else if (IsInside(ShotCell, e)) _vm.NextShot();
         else _vm.NextTake();
 
+        _ = TopStick.RotateToAsync(_openAngle, OpenMs, Easing.CubicOut);
+    }
+
+    /// <summary>A drag anywhere on the clap screen: next take, as a tap would, so the slate is editable again.</summary>
+    void OnHoldPan(object? sender, PanUpdatedEventArgs e)
+    {
+        if (e.StatusType == GestureStatus.Started) UnlockAfterClap();
+    }
+
+    void UnlockAfterClap()
+    {
+        if (!_vm.IsHolding || _busy) return;
+        _vm.NextTake();
         _ = TopStick.RotateToAsync(_openAngle, OpenMs, Easing.CubicOut);
     }
 

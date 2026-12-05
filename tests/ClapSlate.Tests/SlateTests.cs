@@ -25,6 +25,18 @@ public class SlateFormatTests
         Assert.Equal("00:00:00:23", SlateFormat.Timecode(new DateTime(2026, 1, 1, 0, 0, 0, 999), 24));
 
     [Theory]
+    [InlineData(120, 0, "00:00:00:000")]   // frames 000-119: three digits from frame 0
+    [InlineData(120, 50, "00:00:00:006")]
+    [InlineData(120, 999, "00:00:00:119")]
+    [InlineData(100, 999, "00:00:00:99")]  // 100 fps counts 00-99, which already fits two digits
+    public void Timecode_pads_frames_to_a_fixed_width(double fps, int ms, string expected) =>
+        Assert.Equal(expected, SlateFormat.Timecode(new DateTime(2026, 1, 1, 0, 0, 0, ms), fps));
+
+    [Fact]
+    public void Generated_timecode_pads_frames_above_99_fps() =>
+        Assert.Equal("00:01:005", SlateFormat.GeneratedTimecode(TimeSpan.FromMilliseconds(1_042), 120, false));
+
+    [Theory]
     [InlineData(0, false, "00:00:00")]
     [InlineData(0, true, "00:00:00:00")]
     [InlineData(61_500, false, "01:01:12")]         // 1 min 1.5 s at 24 fps → frame 12
