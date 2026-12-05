@@ -39,6 +39,8 @@ public sealed class SettingsService : ObservableObject
         _keepScreenIndex = _p.Get(nameof(KeepScreenIndex), (int)KeepScreenMode.WhileSlating);
         _clearNotesAfterTake = _p.Get(nameof(ClearNotesAfterTake), false);
         _timeFormatIndex = _p.Get(nameof(TimeFormatIndex), 0);
+        _timecodeModeIndex = _p.Get(nameof(TimecodeModeIndex), 0);
+        _gtcShowHours = _p.Get(nameof(GtcShowHours), false);
         _volumeButtonsClap = _p.Get(nameof(VolumeButtonsClap), false);
         _mediaButtonClap = _p.Get(nameof(MediaButtonClap), false);
         _orientationIndex = _p.Get(nameof(OrientationIndex), 0);
@@ -145,6 +147,42 @@ public sealed class SettingsService : ObservableObject
         }
     }
     public bool Use24Hour => _timeFormatIndex == 0;
+
+    // ---- Timecode ----
+    public IReadOnlyList<string> TimecodeModeNames { get; } = ["RTC (running, time of day)", "GTC (generated, from 00:00:00:00)"];
+
+    int _timecodeModeIndex;
+    /// <summary>0 = RTC: time-of-day timecode. 1 = GTC: counts up from 00:00:00:00 since <see cref="GtcStartUtc"/>.</summary>
+    public int TimecodeModeIndex
+    {
+        get => _timecodeModeIndex;
+        set
+        {
+            if (value < 0 || !SetProperty(ref _timecodeModeIndex, value)) return;
+            Save(value);
+            if (UseGtc && !_p.ContainsKey(nameof(GtcStartUtc))) RestartGtc(); // first switch to GTC starts it at zero
+            OnPropertyChanged(nameof(UseGtc));
+        }
+    }
+    public bool UseGtc => _timecodeModeIndex == 1;
+
+    bool _gtcShowHours;
+    /// <summary>GTC as HH:MM:SS:FF; off (default) shows MM:SS:FF.</summary>
+    public bool GtcShowHours { get => _gtcShowHours; set { if (SetProperty(ref _gtcShowHours, value)) Save(value); } }
+
+    /// <summary>When GTC read 00:00:00:00. Persisted, so GTC keeps running across app restarts.</summary>
+    public DateTime GtcStartUtc
+    {
+        get => new(_p.Get(nameof(GtcStartUtc), DateTime.UtcNow.Ticks), DateTimeKind.Utc);
+        private set => _p.Set(nameof(GtcStartUtc), value.Ticks);
+    }
+
+    /// <summary>Settings → Restart GTC: generated timecode reads 00:00:00:00 from now.</summary>
+    public void RestartGtc()
+    {
+        GtcStartUtc = DateTime.UtcNow;
+        OnPropertyChanged(nameof(GtcStartUtc));
+    }
 
     int _keepScreenIndex;
     public int KeepScreenIndex

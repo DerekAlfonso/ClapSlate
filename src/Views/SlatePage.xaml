@@ -105,9 +105,11 @@
 
                 <!-- DATE -->
                 <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource SlateCell}">
-                    <Grid RowDefinitions="Auto,*">
+                    <!-- Same rows as TIME; the empty third row matches TIME's second line so the values line up. -->
+                    <Grid RowDefinitions="Auto,*,Auto">
                         <Label Text="DATE" Style="{StaticResource CellCaption}" />
                         <Label Grid.Row="1" Text="{Binding DateText}" Style="{StaticResource InfoLabel}" />
+                        <Label x:Name="DateSubSpacer" Grid.Row="2" Text=" " Style="{StaticResource SubInfoLabel}" />
                     </Grid>
                 </Border>
 
@@ -126,13 +128,15 @@
 
                 <!-- FPS -->
                 <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource SlateCell}">
-                    <Grid RowDefinitions="Auto,*">
+                    <Grid RowDefinitions="Auto,*,Auto">
                         <Label Text="FPS" Style="{StaticResource CellCaption}" />
-                        <Picker x:Name="FpsPicker" Grid.Row="1" Title="Frames per second"
+                        <Label x:Name="FpsSubSpacer" Grid.Row="2" Text=" " Style="{StaticResource SubInfoLabel}" />
+                        <!-- FPS is always drawn by a label styled like DATE and TIME so all three line up; the picker
+                             sits on top, invisible but tappable, to choose the rate. -->
+                        <Label Grid.Row="1" Text="{Binding FpsText}" Style="{StaticResource InfoLabel}" />
+                        <Picker x:Name="FpsPicker" Grid.Row="1" Title="Frames per second" Opacity="0"
                                 ItemsSource="{Binding FrameRateOptions}" SelectedItem="{Binding FpsText}"
                                 IsVisible="{Binding IsReady}" Style="{StaticResource FpsPicker}" />
-                        <Label Grid.Row="1" Text="{Binding FpsText}" IsVisible="{Binding IsLocked}"
-                               Style="{StaticResource InfoLabel}" />
                     </Grid>
                 </Border>
 

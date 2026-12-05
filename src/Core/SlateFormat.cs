@@ -37,6 +37,21 @@ public static class SlateFormat
     }
 
     /// <summary>
+    /// Generated (free-run) timecode for the time elapsed since it was started at 00:00:00:00, at the same
+    /// nominal rate as <see cref="Timecode"/>. With <paramref name="showHours"/> off it is MM:SS:FF, and the
+    /// minutes keep counting past 59 (e.g. 75:12:03) so an hour is never silently hidden.
+    /// </summary>
+    public static string GeneratedTimecode(TimeSpan elapsed, double fps, bool showHours)
+    {
+        if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero;
+        int nominal = fps <= 0 ? 0 : (int)Math.Round(fps);
+        int frame = nominal == 0 ? 0 : Math.Min(nominal - 1, elapsed.Milliseconds * nominal / 1000);
+        return showHours
+            ? string.Create(Inv, $"{(int)elapsed.TotalHours % 24:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}:{frame:00}")
+            : string.Create(Inv, $"{(int)elapsed.TotalMinutes:00}:{elapsed.Seconds:00}:{frame:00}");
+    }
+
+    /// <summary>
     /// The first value in the same style as <paramref name="label"/>: "A" for lettered
     /// shots ("C" → "A", "c" → "a"), otherwise "1".
     /// </summary>

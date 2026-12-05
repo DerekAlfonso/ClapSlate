@@ -39,6 +39,9 @@ static class PlatformTweaks
 #if ANDROID
             handler.PlatformView.BackgroundTintList =
                 Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+            // No vertical padding, as for Entry: otherwise the FPS value sits off-center and is clipped in short rows.
+            var pv = handler.PlatformView;
+            pv.SetPadding(pv.PaddingLeft, 0, pv.PaddingRight, 0);
 #endif
         });
     }

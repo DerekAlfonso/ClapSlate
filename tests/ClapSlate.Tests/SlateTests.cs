@@ -25,6 +25,16 @@ public class SlateFormatTests
         Assert.Equal("00:00:00:23", SlateFormat.Timecode(new DateTime(2026, 1, 1, 0, 0, 0, 999), 24));
 
     [Theory]
+    [InlineData(0, false, "00:00:00")]
+    [InlineData(0, true, "00:00:00:00")]
+    [InlineData(61_500, false, "01:01:12")]         // 1 min 1.5 s at 24 fps → frame 12
+    [InlineData(3_723_999, true, "01:02:03:23")]    // last frame never overflows
+    [InlineData(4_512_000, false, "75:12:00")]      // minutes keep counting past 59 when hours are hidden
+    [InlineData(-5_000, true, "00:00:00:00")]       // a clock change before the start clamps to zero
+    public void Generated_timecode(int elapsedMs, bool showHours, string expected) =>
+        Assert.Equal(expected, SlateFormat.GeneratedTimecode(TimeSpan.FromMilliseconds(elapsedMs), 24, showHours));
+
+    [Theory]
     [InlineData("1", "2")]
     [InlineData("9", "10")]
     [InlineData("09", "10")]
@@ -65,9 +75,17 @@ public class CsvTests
             new TakeRecord { ClappedAt = new(2026, 3, 7, 9, 59, 0, 0), Scene = "12A", Shot = "3", Take = 1, Fps = 23.976, Notes = "" },
         };
         var lines = CsvExport.Build(takes).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("Show,Date,Time,Timecode (TOD),Scene,Shot,Take,FPS,Notes", lines[0]);
-        Assert.Equal(",2026.03.07,09:59:00.000,09:59:00:00,12A,3,1,23.976,", lines[1]);
-        Assert.Equal("Night Shift,2026.03.07,10:00:01.500,10:00:01:12,12A,3,2,23.976,\"Good, \"\"best\"\" one\"", lines[2]);
+        Assert.Equal("Show,Date,Time,Timecode,TC Mode,Scene,Shot,Take,FPS,Notes", lines[0]);
+        Assert.Equal(",2026.03.07,09:59:00.000,09:59:00:00,RTC,12A,3,1,23.976,", lines[1]);
+        Assert.Equal("Night Shift,2026.03.07,10:00:01.500,10:00:01:12,RTC,12A,3,2,23.976,\"Good, \"\"best\"\" one\"", lines[2]);
+    }
+
+    [Fact]
+    public void Logs_the_recorded_generated_timecode()
+    {
+        var take = new TakeRecord { ClappedAt = new(2026, 3, 7, 10, 0, 1, 500), Take = 1, Fps = 24, Timecode = "02:03:12", TimecodeMode = "GTC" };
+        var lines = CsvExport.Build([take]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(",2026.03.07,10:00:01.500,02:03:12,GTC,,,1,24,", lines[1]);
     }
 
     [Fact]
@@ -75,7 +93,7 @@ public class CsvTests
     {
         var take = new TakeRecord { ClappedAt = new(2026, 3, 7, 15, 4, 5, 6), Scene = "1", Shot = "1", Take = 1, Fps = 24 };
         var row = CsvExport.Build([take], use24Hour: false).Split("\r\n")[1];
-        Assert.Equal(",2026.03.07,03:04:05.006 PM,15:04:05:00,1,1,1,24,", row);
+        Assert.Equal(",2026.03.07,03:04:05.006 PM,15:04:05:00,RTC,1,1,1,24,", row);
     }
 
     [Theory]

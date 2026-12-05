@@ -79,7 +79,9 @@
         <Setter Property="FontSize" Value="{DynamicResource InfoFontSize}" />
         <Setter Property="FontAttributes" Value="Bold" />
         <Setter Property="HorizontalTextAlignment" Value="Center" />
-        <Setter Property="VerticalOptions" Value="Center" />
+        <!-- Fill + centered text, exactly like InfoLabel, so FPS lines up with DATE and TIME. -->
+        <Setter Property="VerticalTextAlignment" Value="Center" />
+        <Setter Property="VerticalOptions" Value="Fill" />
         <Setter Property="HorizontalOptions" Value="Fill" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="TitleColor" Value="{StaticResource Muted}" />

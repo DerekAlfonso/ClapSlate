@@ -81,6 +81,12 @@ public partial class SlatePage : ContentPage
         {
             case nameof(SettingsService.StripeStyleIndex): ApplyStripeStyle(); break;
             case nameof(SettingsService.TimeFormatIndex): SizeBoardText(); _vm.Tick(DateTime.Now); break;
+            case nameof(SettingsService.TimecodeModeIndex):
+            case nameof(SettingsService.GtcShowHours):
+            case nameof(SettingsService.GtcStartUtc):
+                _vm.RefreshTimeDisplay();
+                SizeBoardText(); // the timecode's length can change (GTC without hours is shorter)
+                break;
             case nameof(SettingsService.ClapperLayoutIndex): LayoutForSize(); break;
             case SettingsService.BoardSplitChanged: ApplyBoardSplit(); break; // Settings → Reset
         }
@@ -297,15 +303,18 @@ public partial class SlatePage : ContentPage
         double caption = Math.Clamp(Math.Min(infoRowH * 0.16, cellW * 0.06), 9, 18);
         double number = Math.Clamp(Math.Min(cellW * 0.36, (numbersRowH - caption * 1.6) * 0.72), 22, 180);
 
-        // Monospace time must fit its cell: ~0.62 em per character.
-        int timeChars = _vm.Settings.TimecodePrimary ? 11 : _vm.Settings.Use24Hour ? 12 : 15;
-        // Height budget for the TIME box: caption + large line + small line (0.6 × large) + padding.
-        // Landscape phones show only one (tap TIME to switch between time of day and timecode), and so does
-        // any board too short for both, rather than clipping the small line.
+        // Monospace time must fit its cell: ~0.62 em per character. The large line is whichever of time of day /
+        // timecode is primary; its length varies (12-hour clock, GTC with or without hours).
+        // DATE (10 characters) shares this size, so never size for fewer characters than the date.
+        int timeChars = Math.Max(_vm.DateText.Length, _vm.PrimaryTimeText.Length);
+        // Height budget for the TIME box: caption + large line, plus the other one (0.6 × large, gray) below it
+        // whenever the box is tall enough for both with the large line at 75%+ of the size it would have alone.
+        // Otherwise (e.g. a landscape phone at the default split) only the large one shows; tap TIME to switch.
         double avail = infoRowH - caption * 1.5 - 12;
-        bool showSub = !_compact && avail / 2.05 >= 11;
-        SubTimeLabel.IsVisible = showSub;
-        double info = Math.Clamp(Math.Min((cellW - 20) * 0.92 / (0.62 * timeChars), showSub ? avail / 2.05 : avail / 1.3), 11, 52);
+        double widthFont = (cellW - 20) * 0.92 / (0.62 * timeChars);
+        bool showSub = avail / 2.05 >= Math.Min(Math.Min(widthFont, 52), avail / 1.3) * 0.75;
+        SubTimeLabel.IsVisible = DateSubSpacer.IsVisible = FpsSubSpacer.IsVisible = showSub;
+        double info = Math.Clamp(Math.Min(widthFont, showSub ? avail / 2.05 : avail / 1.3), 11, 52);
         double thin = Math.Clamp(thinRowH * 0.42, 12, 36);
 
         Resources["CaptionFontSize"] = caption;

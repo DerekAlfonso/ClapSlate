@@ -6,7 +6,7 @@ namespace ClapSlate.Core;
 public static class CsvExport
 {
     public static readonly string[] Header =
-        ["Show", "Date", "Time", "Timecode (TOD)", "Scene", "Shot", "Take", "FPS", "Notes"];
+        ["Show", "Date", "Time", "Timecode", "TC Mode", "Scene", "Shot", "Take", "FPS", "Notes"];
 
     public static string Build(IEnumerable<TakeRecord> takes, bool use24Hour = true)
     {
@@ -16,7 +16,7 @@ public static class CsvExport
         {
             AppendRow(sb,
             [
-                t.Show, t.DateText, SlateFormat.Time(t.ClappedAt, use24Hour), t.TimecodeText,
+                t.Show, t.DateText, SlateFormat.Time(t.ClappedAt, use24Hour), t.TimecodeText, t.TimecodeModeText,
                 t.Scene, t.Shot, t.Take.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 t.FpsText, t.Notes,
             ]);

@@ -121,14 +121,26 @@ public sealed class SlateViewModel : ObservableObject
     string _primaryTimeText = "", _secondaryTimeText = "";
     public string PrimaryTimeText { get => _primaryTimeText; private set => SetProperty(ref _primaryTimeText, value); }
     public string SecondaryTimeText { get => _secondaryTimeText; private set => SetProperty(ref _secondaryTimeText, value); }
-    public string TimeCaption => Settings.TimecodePrimary ? "TIMECODE  ⇅" : "TIME  ⇅";
+    public string TimeCaption => !Settings.TimecodePrimary ? "TIME  ⇅" : Settings.UseGtc ? "GTC  ⇅" : "TIMECODE  ⇅";
 
+    /// <summary>Tap TIME: swap time of day and timecode. The choice is saved, so it survives a restart.</summary>
     public void SwapTimeDisplay()
     {
         Settings.TimecodePrimary = !Settings.TimecodePrimary;
+        RefreshTimeDisplay();
+    }
+
+    /// <summary>After a change to which timecode is shown (RTC/GTC, hours, GTC restart).</summary>
+    public void RefreshTimeDisplay()
+    {
         OnPropertyChanged(nameof(TimeCaption));
         Tick(DateTime.Now);
     }
+
+    /// <summary>The timecode in use at <paramref name="t"/> (local time): time of day, or generated since the GTC start.</summary>
+    string CurrentTimecode(DateTime t) => Settings.UseGtc
+        ? SlateFormat.GeneratedTimecode(t.ToUniversalTime() - Settings.GtcStartUtc, Fps, Settings.GtcShowHours)
+        : SlateFormat.Timecode(t, Fps);
 
     /// <summary>While holding, the clock freezes on the clap moment so it can be read on camera.</summary>
     DateTime? _frozenAt;
@@ -138,8 +150,8 @@ public sealed class SlateViewModel : ObservableObject
         var t = _frozenAt ?? now;
         DateText = SlateFormat.Date(t);
         TimeText = SlateFormat.Time(t, Settings.Use24Hour);
-        var tc = SlateFormat.Timecode(t, Fps);
-        TimecodeText = "TC " + tc;
+        var tc = CurrentTimecode(t);
+        TimecodeText = (Settings.UseGtc ? "GTC " : "TC ") + tc;
         if (Settings.TimecodePrimary)
         {
             PrimaryTimeText = tc;
@@ -167,6 +179,8 @@ public sealed class SlateViewModel : ObservableObject
             Take = TakeNumber,
             Fps = Fps,
             Notes = _notes.Trim(),
+            Timecode = CurrentTimecode(at),
+            TimecodeMode = Settings.UseGtc ? "GTC" : "RTC",
         };
         _log.Add(record);
         State = SlateState.Holding;
