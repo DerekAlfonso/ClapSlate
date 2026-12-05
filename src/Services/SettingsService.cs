@@ -190,6 +190,28 @@ public sealed class SettingsService : ObservableObject
     /// <summary>TIME box: true = timecode large and time of day small; false = the reverse.</summary>
     public bool TimecodePrimary { get => _p.Get(nameof(TimecodePrimary), false); set => _p.Set(nameof(TimecodePrimary), value); }
 
+    /// <summary>
+    /// Share of the board's middle height (SCENE/SHOT/TAKE row + DATE/TIME/FPS row) given to the numbers row,
+    /// set by dragging the line between them. Saved separately for portrait and landscape; null = not set
+    /// (the slate then uses its default: 2/3, or 1/2 on a landscape phone where the board is short).
+    /// </summary>
+    public double? GetBoardSplit(bool landscape) =>
+        _p.ContainsKey(BoardSplitKey(landscape)) ? _p.Get(BoardSplitKey(landscape), 0.0) : null;
+
+    public void SetBoardSplit(bool landscape, double split) => _p.Set(BoardSplitKey(landscape), split);
+
+    static string BoardSplitKey(bool landscape) => landscape ? "BoardSplitLandscape" : "BoardSplitPortrait";
+
+    /// <summary>Settings → Reset: back to the default row heights in both orientations (the slate re-lays out on the change).</summary>
+    public void ResetBoardSplit()
+    {
+        _p.Remove(BoardSplitKey(true));
+        _p.Remove(BoardSplitKey(false));
+        OnPropertyChanged(BoardSplitChanged);
+    }
+
+    public const string BoardSplitChanged = "BoardSplit";
+
     public string ShowTitle { get => _p.Get(nameof(ShowTitle), ""); set => _p.Set(nameof(ShowTitle), value); }
     public string Scene { get => _p.Get(nameof(Scene), "1"); set => _p.Set(nameof(Scene), value); }
     public string Shot { get => _p.Get(nameof(Shot), "1"); set => _p.Set(nameof(Shot), value); }

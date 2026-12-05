@@ -12,6 +12,10 @@ static class PlatformTweaks
 #if ANDROID
             handler.PlatformView.BackgroundTintList =
                 Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+            // No vertical padding (Material adds ~12dp above and below), so a field is as tall as its text and the
+            // slate's auto-sized fonts fit short rows instead of being clipped.
+            var pv = handler.PlatformView;
+            pv.SetPadding(pv.PaddingLeft, 0, pv.PaddingRight, 0);
 #elif WINDOWS
             handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
             handler.PlatformView.Background = null;

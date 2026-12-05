@@ -37,7 +37,7 @@ public partial class SlatePage : ContentPage
         _remote.Triggered += OnRemoteTriggered;
         ApplyStripeStyle();
         SizeChanged += (_, _) => LayoutForSize();
-        Board.SizeChanged += (_, _) => SizeBoardText();
+        Board.SizeChanged += (_, _) => ApplyBoardSplit(); // re-clamps the saved split for the new height, then sizes the text
     }
 
     protected override void OnAppearing()
@@ -78,6 +78,7 @@ public partial class SlatePage : ContentPage
             case nameof(SettingsService.StripeStyleIndex): ApplyStripeStyle(); break;
             case nameof(SettingsService.TimeFormatIndex): SizeBoardText(); _vm.Tick(DateTime.Now); break;
             case nameof(SettingsService.ClapperLayoutIndex): LayoutForSize(); break;
+            case SettingsService.BoardSplitChanged: ApplyBoardSplit(); break; // Settings → Reset
         }
     }
 
@@ -112,19 +113,21 @@ public partial class SlatePage : ContentPage
         bool hidden = ControlsHidden;
         bool full = Mode == ClapperLayout.FullScreen;
 
+        // Landscape phones: no tab bar and no status/navigation bars, so the board gets the whole short screen.
+        // Full-screen mode hides them everywhere.
+        bool compact = landscape && DeviceInfo.Current.Idiom == DeviceIdiom.Phone;
         if (_isLandscape != landscape)
         {
             _isLandscape = landscape;
+            _compact = compact;
             ArrangeControls(landscape);
+            ApplyBoardSplit(); // each orientation has its own saved row split
         }
-
-        // Tab bar: hidden on landscape phones (more board) and always in full-screen mode.
-        bool compact = landscape && DeviceInfo.Current.Idiom == DeviceIdiom.Phone;
         Shell.SetTabBarIsVisible(this, !(compact || full));
         NavButtons.IsVisible = compact && !full;
         CornerNav.IsVisible = full;
         ControlsPanel.IsVisible = !hidden;
-        SetImmersive(full && IsVisibleOnScreen);
+        SetImmersive((full || compact) && IsVisibleOnScreen);
 
         int span = landscape && !hidden ? 1 : 2;
         Grid.SetColumnSpan(StickArea, span);
@@ -184,9 +187,74 @@ public partial class SlatePage : ContentPage
         }
     }
 
+    // ---------------- Board rows (drag the line between the numbers and DATE/TIME/FPS) ----------------
+
+    const double ThinRowUnits = 0.75;   // SHOW and NOTES rows
+    const double MiddleUnits = 3;       // numbers row + DATE/TIME/FPS row
+    bool _compact;                      // landscape phone: short board, its own split, single time line
+    double _split = 2.0 / 3;            // share of MiddleUnits given to the numbers row
+    double _panStartSplit;
+
+    /// <summary>The split saved for the current orientation, or the default: even on landscape phones, 2 : 1 elsewhere.</summary>
+    double SavedSplit
+    {
+        get => _vm.Settings.GetBoardSplit(_isLandscape == true) ?? (_compact ? 0.5 : 2.0 / 3);
+        set => _vm.Settings.SetBoardSplit(_isLandscape == true, value);
+    }
+
+    void ApplyBoardSplit(double? split = null)
+    {
+        _split = ClampSplit(split ?? SavedSplit);
+        // Exact heights, not star ratios: with a short numbers row, MAUI's star sizing left the grid shorter than
+        // the board (a gap under NOTES). Absolute rows always add up to the board's inner height.
+        double inner = Board.Height - 2 * Board.StrokeThickness - Board.Padding.VerticalThickness;
+        if (inner > 0)
+        {
+            double unit = inner / (MiddleUnits + 2 * ThinRowUnits);
+            double numbers = Math.Round(unit * MiddleUnits * _split), thin = Math.Round(unit * ThinRowUnits);
+            BoardGrid.RowDefinitions[0].Height = new GridLength(thin);
+            BoardGrid.RowDefinitions[1].Height = new GridLength(numbers);
+            BoardGrid.RowDefinitions[2].Height = new GridLength(inner - 2 * thin - numbers);
+            BoardGrid.RowDefinitions[3].Height = new GridLength(thin);
+        }
+        SizeBoardText();
+    }
+
+    /// <summary>Keep both rows tall enough for their caption and a readable line of text.</summary>
+    double ClampSplit(double split)
+    {
+        double middle = Board.Height * MiddleUnits / (MiddleUnits + 2 * ThinRowUnits);
+        if (middle <= 0) return Math.Clamp(split, 0.25, 0.8);
+        double min = Math.Clamp(64 / middle, 0.2, 0.5);      // numbers row: caption + digits
+        double max = Math.Clamp(1 - 52 / middle, 0.5, 0.85); // info row: caption + one line
+        return Math.Clamp(split, min, max);
+    }
+
+    void OnSplitPan(object? sender, PanUpdatedEventArgs e)
+    {
+        double middle = Board.Height * MiddleUnits / (MiddleUnits + 2 * ThinRowUnits);
+        switch (e.StatusType)
+        {
+            case GestureStatus.Started:
+                _panStartSplit = _split;
+                SplitGrip.Opacity = 1;
+                foreach (var field in new VisualElement[] { ShowEntry, SceneEntry, ShotEntry, TakeEntry, NotesEntry })
+                    field.Unfocus();
+                break;
+            case GestureStatus.Running when middle > 0:
+                ApplyBoardSplit(_panStartSplit + e.TotalY / middle);
+                break;
+            case GestureStatus.Completed:
+            case GestureStatus.Canceled:
+                SplitGrip.Opacity = 0;
+                SavedSplit = _split;
+                break;
+        }
+    }
+
     bool _immersive;
 
-    /// <summary>Android: hide the status and navigation bars in full-screen mode (swipe from an edge to peek).</summary>
+    /// <summary>Android: hide the status and navigation bars in full-screen mode and on landscape phones (swipe from an edge to peek).</summary>
     void SetImmersive(bool on)
     {
         if (_immersive == on) return;
@@ -216,11 +284,11 @@ public partial class SlatePage : ContentPage
         double bw = Board.Width, bh = Board.Height;
         if (bw <= 0 || bh <= 0) return;
 
-        const double rowUnits = 0.75 + 2 + 1 + 0.75;  // matches the board's RowDefinitions
+        const double rowUnits = 2 * ThinRowUnits + MiddleUnits;  // matches BoardGrid's RowDefinitions
         double cellW = bw / 3;
-        double numbersRowH = bh * 2 / rowUnits;
-        double infoRowH = bh * 1 / rowUnits;
-        double thinRowH = bh * 0.75 / rowUnits;
+        double numbersRowH = bh * MiddleUnits * _split / rowUnits;
+        double infoRowH = bh * MiddleUnits * (1 - _split) / rowUnits;
+        double thinRowH = bh * ThinRowUnits / rowUnits;
 
         double caption = Math.Clamp(Math.Min(infoRowH * 0.16, cellW * 0.06), 9, 18);
         double number = Math.Clamp(Math.Min(cellW * 0.36, (numbersRowH - caption * 1.6) * 0.72), 22, 180);
@@ -228,9 +296,10 @@ public partial class SlatePage : ContentPage
         // Monospace time must fit its cell: ~0.62 em per character.
         int timeChars = _vm.Settings.TimecodePrimary ? 11 : _vm.Settings.Use24Hour ? 12 : 15;
         // Height budget for the TIME box: caption + large line + small line (0.6 × large) + padding.
-        // On very short boards (e.g. full-screen on a landscape phone) drop the small line instead of clipping it.
+        // Landscape phones show only one (tap TIME to switch between time of day and timecode), and so does
+        // any board too short for both, rather than clipping the small line.
         double avail = infoRowH - caption * 1.5 - 12;
-        bool showSub = avail / 2.05 >= 11;
+        bool showSub = !_compact && avail / 2.05 >= 11;
         SubTimeLabel.IsVisible = showSub;
         double info = Math.Clamp(Math.Min((cellW - 20) * 0.92 / (0.62 * timeChars), showSub ? avail / 2.05 : avail / 1.3), 11, 52);
         double thin = Math.Clamp(thinRowH * 0.42, 12, 36);

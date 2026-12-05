@@ -52,7 +52,8 @@
                 <RoundRectangle CornerRadius="6" />
             </Border.StrokeShape>
 
-            <Grid RowDefinitions="0.75*,2*,*,0.75*" ColumnDefinitions="*,*,*">
+            <!-- Row heights are set in code (ApplyBoardSplit): the line between the numbers and DATE/TIME/FPS rows can be dragged. -->
+            <Grid x:Name="BoardGrid" RowDefinitions="0.75*,2*,*,0.75*" ColumnDefinitions="*,*,*">
 
                 <!-- SHOW TITLE (saved; still there after a restart) -->
                 <Border Grid.Row="0" Grid.ColumnSpan="3" Style="{StaticResource SlateCell}">
@@ -146,6 +147,18 @@
                                Style="{StaticResource NotesLabel}" />
                     </Grid>
                 </Border>
+
+                <!-- Drag handle on the line between the numbers row and the DATE/TIME/FPS row: drag up or down to
+                     trade height between them; the text resizes to fit. The grip shows only while dragging. -->
+                <Grid x:Name="SplitHandle" Grid.Row="2" Grid.ColumnSpan="3" VerticalOptions="Start"
+                      HeightRequest="36" TranslationY="-18" ZIndex="10" BackgroundColor="#01000000"
+                      SemanticProperties.Description="Drag up or down to resize the rows">
+                    <Grid.GestureRecognizers>
+                        <PanGestureRecognizer PanUpdated="OnSplitPan" />
+                    </Grid.GestureRecognizers>
+                    <BoxView x:Name="SplitGrip" Color="{StaticResource Muted}" HeightRequest="5" WidthRequest="72"
+                             CornerRadius="3" HorizontalOptions="Center" VerticalOptions="Center" Opacity="0" />
+                </Grid>
             </Grid>
         </Border>
 

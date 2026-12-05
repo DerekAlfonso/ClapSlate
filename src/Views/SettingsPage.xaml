@@ -22,6 +22,12 @@
             </Grid>
             <Label Style="{StaticResource SettingHelp}"
                    Text="Expand after clap: pressing CLAP widens the clapper over the button area; your next tap returns it to normal.&#10;Always full screen: no CLAP button. Tap the top clapper stick to clap. Countdown length is set below." />
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <Label Text="Board row heights" Style="{StaticResource SettingLabel}" />
+                <Button Grid.Column="1" Text="Reset" Clicked="OnResetBoardLayout" Style="{StaticResource ToolButton}" />
+            </Grid>
+            <Label Style="{StaticResource SettingHelp}"
+                   Text="On the slate, drag the line between the SCENE / SHOT / TAKE row and the DATE / TIME / FPS row up or down to resize them; the text resizes to fit. Portrait and landscape each remember their own size. Reset returns both to the defaults." />
 
             <Label Text="COUNTDOWN" Style="{StaticResource SectionHeader}" />
             <Grid ColumnDefinitions="*,Auto,Auto" Style="{StaticResource SettingRow}">
