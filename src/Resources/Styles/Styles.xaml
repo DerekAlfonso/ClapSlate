@@ -34,6 +34,16 @@
         <Setter Property="Margin" Value="0,2,0,0" />
     </Style>
 
+    <!-- GTC play / pause / reset icons in the TIME box: caption-sized, caption-gray. -->
+    <Style x:Key="GtcIcon" TargetType="Path">
+        <Setter Property="Fill" Value="#9AA0AA" />
+        <Setter Property="Aspect" Value="Uniform" />
+        <Setter Property="HeightRequest" Value="{DynamicResource GtcIconSize}" />
+        <Setter Property="WidthRequest" Value="{DynamicResource GtcIconSize}" />
+        <Setter Property="HorizontalOptions" Value="Center" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
     <Style x:Key="SlateNumberLabel" TargetType="Label">
         <Setter Property="TextColor" Value="{StaticResource Chalk}" />
         <Setter Property="FontSize" Value="{DynamicResource NumberFontSize}" />

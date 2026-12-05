@@ -41,6 +41,7 @@ public sealed class SettingsService : ObservableObject
         _timeFormatIndex = _p.Get(nameof(TimeFormatIndex), 0);
         _timecodeModeIndex = _p.Get(nameof(TimecodeModeIndex), 0);
         _gtcShowHours = _p.Get(nameof(GtcShowHours), false);
+        _clockRunsAfterClap = _p.Get(nameof(ClockRunsAfterClap), false);
         _volumeButtonsClap = _p.Get(nameof(VolumeButtonsClap), false);
         _mediaButtonClap = _p.Get(nameof(MediaButtonClap), false);
         _orientationIndex = _p.Get(nameof(OrientationIndex), 0);
@@ -148,6 +149,11 @@ public sealed class SettingsService : ObservableObject
     }
     public bool Use24Hour => _timeFormatIndex == 0;
 
+    bool _clockRunsAfterClap;
+    /// <summary>Off (default): after the clap the slate freezes the time and timecode on the clap instant.
+    /// On: they keep running while the slate is held (the take still logs the clap instant).</summary>
+    public bool ClockRunsAfterClap { get => _clockRunsAfterClap; set { if (SetProperty(ref _clockRunsAfterClap, value)) Save(value); } }
+
     // ---- Timecode ----
     public IReadOnlyList<string> TimecodeModeNames { get; } = ["RTC (running, time of day)", "GTC (generated, from 00:00:00:00)"];
 
@@ -160,7 +166,6 @@ public sealed class SettingsService : ObservableObject
         {
             if (value < 0 || !SetProperty(ref _timecodeModeIndex, value)) return;
             Save(value);
-            if (UseGtc && !_p.ContainsKey(nameof(GtcStartUtc))) RestartGtc(); // first switch to GTC starts it at zero
             OnPropertyChanged(nameof(UseGtc));
         }
     }
@@ -170,18 +175,47 @@ public sealed class SettingsService : ObservableObject
     /// <summary>GTC as HH:MM:SS:FF; off (default) shows MM:SS:FF.</summary>
     public bool GtcShowHours { get => _gtcShowHours; set { if (SetProperty(ref _gtcShowHours, value)) Save(value); } }
 
-    /// <summary>When GTC read 00:00:00:00. Persisted, so GTC keeps running across app restarts.</summary>
-    public DateTime GtcStartUtc
+    // GTC clock, persisted so it survives restarts (and keeps counting while the app is closed when running).
+    // Paused: it reads GtcPausedElapsed. Running: it reads (now - GtcRunStartUtc), where the run start is backdated
+    // by the time already counted. It starts paused at 00:00:00:00.
+
+    /// <summary>Raised (as a property name) when GTC is started, paused or reset.</summary>
+    public const string GtcStateChanged = "GtcState";
+
+    public bool GtcRunning => _p.Get("GtcRunning", false);
+
+    /// <summary>GTC's elapsed time at <paramref name="utcNow"/>.</summary>
+    public TimeSpan GtcElapsedAt(DateTime utcNow)
     {
-        get => new(_p.Get(nameof(GtcStartUtc), DateTime.UtcNow.Ticks), DateTimeKind.Utc);
-        private set => _p.Set(nameof(GtcStartUtc), value.Ticks);
+        var elapsed = GtcRunning
+            ? utcNow - new DateTime(_p.Get("GtcRunStartUtc", utcNow.Ticks), DateTimeKind.Utc)
+            : TimeSpan.FromTicks(_p.Get("GtcPausedElapsed", 0L));
+        return elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed;
     }
 
-    /// <summary>Settings → Restart GTC: generated timecode reads 00:00:00:00 from now.</summary>
-    public void RestartGtc()
+    /// <summary>Run GTC from its current value, starting at <paramref name="utcAt"/> (e.g. the instant of a clap).</summary>
+    public void PlayGtc(DateTime utcAt)
     {
-        GtcStartUtc = DateTime.UtcNow;
-        OnPropertyChanged(nameof(GtcStartUtc));
+        if (GtcRunning) return;
+        _p.Set("GtcRunStartUtc", (utcAt - GtcElapsedAt(utcAt)).Ticks);
+        _p.Set("GtcRunning", true);
+        OnPropertyChanged(GtcStateChanged);
+    }
+
+    public void PauseGtc(DateTime utcAt)
+    {
+        if (!GtcRunning) return;
+        _p.Set("GtcPausedElapsed", GtcElapsedAt(utcAt).Ticks);
+        _p.Set("GtcRunning", false);
+        OnPropertyChanged(GtcStateChanged);
+    }
+
+    /// <summary>Back to 00:00:00:00, keeping whether it is running or paused.</summary>
+    public void ResetGtc(DateTime utcAt)
+    {
+        _p.Set("GtcPausedElapsed", 0L);
+        _p.Set("GtcRunStartUtc", utcAt.Ticks);
+        OnPropertyChanged(GtcStateChanged);
     }
 
     int _keepScreenIndex;

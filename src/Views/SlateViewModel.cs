@@ -42,6 +42,7 @@ public sealed class SlateViewModel : ObservableObject
             OnPropertyChanged(nameof(IsHolding));
             OnPropertyChanged(nameof(IsLocked));
             OnPropertyChanged(nameof(BoardStroke));
+            OnPropertyChanged(nameof(ShowGtcControls));
         }
     }
     public bool IsReady => _state == SlateState.Ready;
@@ -130,17 +131,39 @@ public sealed class SlateViewModel : ObservableObject
         RefreshTimeDisplay();
     }
 
-    /// <summary>After a change to which timecode is shown (RTC/GTC, hours, GTC restart).</summary>
+    /// <summary>After a change to which timecode is shown (RTC/GTC, hours) or to the GTC clock.</summary>
     public void RefreshTimeDisplay()
     {
         OnPropertyChanged(nameof(TimeCaption));
+        OnPropertyChanged(nameof(GtcRunning));
+        OnPropertyChanged(nameof(GtcPaused));
+        OnPropertyChanged(nameof(ShowGtcControls));
         Tick(DateTime.Now);
     }
 
-    /// <summary>The timecode in use at <paramref name="t"/> (local time): time of day, or generated since the GTC start.</summary>
+    /// <summary>The timecode in use at <paramref name="t"/> (local time): time of day, or the GTC clock.</summary>
     string CurrentTimecode(DateTime t) => Settings.UseGtc
-        ? SlateFormat.GeneratedTimecode(t.ToUniversalTime() - Settings.GtcStartUtc, Fps, Settings.GtcShowHours)
+        ? SlateFormat.GeneratedTimecode(Settings.GtcElapsedAt(t.ToUniversalTime()), Fps, Settings.GtcShowHours)
         : SlateFormat.Timecode(t, Fps);
+
+    // ---- GTC controls (play / pause / reset icons in the TIME box) ----
+    public bool GtcRunning => Settings.GtcRunning;
+    public bool GtcPaused => !Settings.GtcRunning;
+    /// <summary>Only while editing: hidden during the countdown and while the clap is frozen on screen (GTC keeps running).</summary>
+    public bool ShowGtcControls => Settings.UseGtc && IsReady;
+
+    public void ToggleGtc()
+    {
+        var now = DateTime.UtcNow;
+        if (Settings.GtcRunning) Settings.PauseGtc(now); else Settings.PlayGtc(now);
+        RefreshTimeDisplay();
+    }
+
+    public void ResetGtc()
+    {
+        Settings.ResetGtc(DateTime.UtcNow);
+        RefreshTimeDisplay();
+    }
 
     /// <summary>While holding, the clock freezes on the clap moment so it can be read on camera.</summary>
     DateTime? _frozenAt;
@@ -167,7 +190,15 @@ public sealed class SlateViewModel : ObservableObject
     // ---- Actions ----
     public TakeRecord RecordClap(DateTime at)
     {
-        _frozenAt = at;
+        // A paused GTC starts running at the instant of the clap, from the value it shows.
+        if (Settings.UseGtc && !Settings.GtcRunning)
+        {
+            Settings.PlayGtc(at.ToUniversalTime());
+            OnPropertyChanged(nameof(GtcRunning));
+            OnPropertyChanged(nameof(GtcPaused));
+        }
+        // Freeze the clock on the clap instant so it can be read on camera, unless Settings keeps it running.
+        _frozenAt = Settings.ClockRunsAfterClap ? null : at;
         Tick(at);
         if (string.IsNullOrWhiteSpace(_take)) Take = "1";
         var record = new TakeRecord

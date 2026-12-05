@@ -49,6 +49,14 @@
             <Label Text="Applies to the slate, the log and exported CSV. Timecode is always 24-hour. Tap the TIME box on the slate to show timecode large instead."
                    Style="{StaticResource SettingHelp}" />
             <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
+                <VerticalStackLayout>
+                    <Label Text="Keep the clock running after the clap" Style="{StaticResource SettingLabel}" />
+                    <Label Text="Off: time and timecode freeze on the clap so they can be read on camera. On: they keep running. Either way the take logs the clap instant."
+                           Style="{StaticResource SettingHelp}" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1" IsToggled="{Binding ClockRunsAfterClap}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}">
                 <Label Text="Timecode mode" Style="{StaticResource SettingLabel}" />
                 <Picker Grid.Column="1" ItemsSource="{Binding TimecodeModeNames}" SelectedIndex="{Binding TimecodeModeIndex}"
                         Style="{StaticResource SettingPicker}" MinimumWidthRequest="240" />
@@ -57,11 +65,7 @@
                 <Label Text="GTC: show hours" Style="{StaticResource SettingLabel}" />
                 <Switch Grid.Column="1" IsToggled="{Binding GtcShowHours}" />
             </Grid>
-            <Grid ColumnDefinitions="*,Auto" Style="{StaticResource SettingRow}" IsVisible="{Binding UseGtc}">
-                <Label Text="GTC: start again at zero" Style="{StaticResource SettingLabel}" />
-                <Button Grid.Column="1" Text="Restart" Clicked="OnRestartGtc" Style="{StaticResource ToolButton}" />
-            </Grid>
-            <Label Text="RTC shows the time of day as timecode. GTC counts up from 00:00:00:00 from when you first choose it or press Restart, and keeps running while the app is closed. With hours off GTC shows minutes, seconds and frames (minutes keep counting past 59). Each take logs the timecode in use."
+            <Label Text="RTC shows the time of day as timecode. GTC counts up from 00:00:00:00: it starts paused, and the play / pause and reset icons in the slate's TIME box control it. If it is paused when you clap, it starts at the clap. Once running it keeps counting while the app is closed. With hours off GTC shows minutes, seconds and frames (minutes keep counting past 59). Each take logs the timecode in use."
                    Style="{StaticResource SettingHelp}" />
 
             <Label Text="REMOTE TRIGGER" Style="{StaticResource SectionHeader}" />

@@ -41,7 +41,7 @@ public partial class SlatePage : ContentPage
         _remote.Triggered += OnRemoteTriggered;
         ApplyStripeStyle();
         SizeChanged += (_, _) => LayoutForSize();
-        Board.SizeChanged += (_, _) => ApplyBoardSplit(); // re-clamps the saved split for the new height, then sizes the text
+        Board.SizeChanged += (_, _) => ApplyBoardSplit(); // re-clamps the saved split for the new size, then sizes the text // re-clamps the saved split for the new height, then sizes the text
     }
 
     protected override void OnAppearing()
@@ -83,7 +83,7 @@ public partial class SlatePage : ContentPage
             case nameof(SettingsService.TimeFormatIndex): SizeBoardText(); _vm.Tick(DateTime.Now); break;
             case nameof(SettingsService.TimecodeModeIndex):
             case nameof(SettingsService.GtcShowHours):
-            case nameof(SettingsService.GtcStartUtc):
+            case SettingsService.GtcStateChanged:
                 _vm.RefreshTimeDisplay();
                 SizeBoardText(); // the timecode's length can change (GTC without hours is shorter)
                 break;
@@ -215,8 +215,17 @@ public partial class SlatePage : ContentPage
     void ApplyBoardSplit(double? split = null)
     {
         _split = ClampSplit(split ?? SavedSplit);
-        // Exact heights, not star ratios: with a short numbers row, MAUI's star sizing left the grid shorter than
-        // the board (a gap under NOTES). Absolute rows always add up to the board's inner height.
+        // Exact sizes, not star ratios: MAUI's star sizing sometimes left the grid short of the board (a gap under
+        // NOTES; at the clap in landscape, a band down the right side). Absolute rows and columns always add up to
+        // the board's inner size.
+        double innerW = Board.Width - 2 * Board.StrokeThickness - Board.Padding.HorizontalThickness;
+        if (innerW > 0)
+        {
+            double col = Math.Round(innerW / 3);
+            BoardGrid.ColumnDefinitions[0].Width = new GridLength(col);
+            BoardGrid.ColumnDefinitions[1].Width = new GridLength(col);
+            BoardGrid.ColumnDefinitions[2].Width = new GridLength(innerW - 2 * col);
+        }
         double inner = Board.Height - 2 * Board.StrokeThickness - Board.Padding.VerticalThickness;
         if (inner > 0)
         {
@@ -318,6 +327,7 @@ public partial class SlatePage : ContentPage
         double thin = Math.Clamp(thinRowH * 0.42, 12, 36);
 
         Resources["CaptionFontSize"] = caption;
+        Resources["GtcIconSize"] = caption * 1.1;
         Resources["NumberFontSize"] = number;
         Resources["InfoFontSize"] = info;
         Resources["SubInfoFontSize"] = Math.Max(9, info * 0.6);
@@ -391,6 +401,9 @@ public partial class SlatePage : ContentPage
 
     /// <summary>The yellow overflow warning is for whoever is typing; it never shows on camera after the clap.</summary>
     void UpdateNotesOverflow() => NotesOverflow.IsVisible = _notesOverflow && _vm.IsReady;
+
+    void OnGtcPlayPause(object? sender, TappedEventArgs e) { _vm.ToggleGtc(); SizeBoardText(); }
+    void OnGtcReset(object? sender, TappedEventArgs e) { _vm.ResetGtc(); SizeBoardText(); }
 
     /// <summary>Tap the TIME box: swap which of time of day / timecode is shown large.</summary>
     void OnTimeTapped(object? sender, TappedEventArgs e)
