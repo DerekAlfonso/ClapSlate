@@ -16,8 +16,8 @@
 
     <ApplicationTitle>ClapSlate</ApplicationTitle>
     <ApplicationId>app.techd.clapslate</ApplicationId>
-    <ApplicationDisplayVersion>1.2</ApplicationDisplayVersion>
-    <ApplicationVersion>4</ApplicationVersion>
+    <ApplicationDisplayVersion>2.0</ApplicationDisplayVersion>
+    <ApplicationVersion>5</ApplicationVersion>
 
     <!-- Windows: plain .exe (no MSIX install), with the Windows App SDK bundled so it runs anywhere. -->
     <WindowsPackageType>None</WindowsPackageType>
