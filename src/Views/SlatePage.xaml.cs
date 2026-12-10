@@ -40,8 +40,18 @@ public partial class SlatePage : ContentPage
         };
         _remote.Triggered += OnRemoteTriggered;
         ApplyStripeStyle();
-        SizeChanged += (_, _) => LayoutForSize();
-        Board.SizeChanged += (_, _) => ApplyBoardSplit(); // re-clamps the saved row heights for the new size, then sizes the text
+        SizeChanged += (_, _) => Safely(LayoutForSize);
+        Board.SizeChanged += (_, _) => Safely(() => ApplyBoardSplit()); // re-clamps the saved row heights for the new size, then sizes the text
+    }
+
+    /// <summary>
+    /// Layout callbacks run from the native layout pass, where an unhandled exception kills the app (it surfaces as a
+    /// JavaProxyThrowable). The next size change lays everything out again, so log and carry on.
+    /// </summary>
+    static void Safely(Action layout)
+    {
+        try { layout(); }
+        catch (Exception ex) { Debug.WriteLine($"Layout pass failed: {ex}"); }
     }
 
     protected override void OnAppearing()
@@ -234,11 +244,16 @@ public partial class SlatePage : ContentPage
     /// <summary>Row heights (SHOW, numbers, DATE/TIME/FPS, NOTES) for a board of inner height <paramref name="inner"/>.</summary>
     (double show, double numbers, double info, double notes) RowHeights(double inner)
     {
+        // Never negative: mid-rotation the board can be briefly tiny, and a negative GridLength throws.
+        inner = Math.Max(0, inner);
         double show = Math.Round(inner * ShowShare), flex = inner - show;
-        double notes = Math.Round(flex * _notes), middle = flex - notes;
+        double notes = Math.Min(flex, Math.Round(flex * _notes)), middle = flex - notes;
         double numbers = Math.Round(middle * _split);
-        return (show, numbers, middle - numbers, notes);
+        return (show, numbers, Math.Max(0, middle - numbers), notes);
     }
+
+    /// <summary>A GridLength that can't throw on a negative or non-finite size (which a transient layout pass can produce).</summary>
+    static GridLength Px(double v) => new(double.IsFinite(v) ? Math.Max(0, v) : 0);
 
     void ApplyBoardSplit(double? split = null, double? notes = null)
     {
@@ -252,17 +267,17 @@ public partial class SlatePage : ContentPage
         if (innerW > 0)
         {
             double col = Math.Round(innerW / 3);
-            BoardGrid.ColumnDefinitions[0].Width = new GridLength(col);
-            BoardGrid.ColumnDefinitions[1].Width = new GridLength(col);
-            BoardGrid.ColumnDefinitions[2].Width = new GridLength(innerW - 2 * col);
+            BoardGrid.ColumnDefinitions[0].Width = Px(col);
+            BoardGrid.ColumnDefinitions[1].Width = Px(col);
+            BoardGrid.ColumnDefinitions[2].Width = Px(innerW - 2 * col);
         }
         if (inner > 0)
         {
             var (show, numbers, info, notesH) = RowHeights(inner);
-            BoardGrid.RowDefinitions[0].Height = new GridLength(show);
-            BoardGrid.RowDefinitions[1].Height = new GridLength(numbers);
-            BoardGrid.RowDefinitions[2].Height = new GridLength(info);
-            BoardGrid.RowDefinitions[3].Height = new GridLength(notesH);
+            BoardGrid.RowDefinitions[0].Height = Px(show);
+            BoardGrid.RowDefinitions[1].Height = Px(numbers);
+            BoardGrid.RowDefinitions[2].Height = Px(info);
+            BoardGrid.RowDefinitions[3].Height = Px(notesH);
             PlaceHandles(show, numbers, info);
         }
         SizeBoardText();

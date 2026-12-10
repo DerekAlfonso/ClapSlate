@@ -109,7 +109,7 @@
                     <Grid RowDefinitions="Auto,*,Auto">
                         <Label Text="DATE" Style="{StaticResource CellCaption}" />
                         <Label Grid.Row="1" Text="{Binding DateText}" Style="{StaticResource InfoLabel}" />
-                        <Label x:Name="DateSubSpacer" Grid.Row="2" Text=" " Style="{StaticResource SubInfoLabel}" />
+                        <Label x:Name="DateSubSpacer" Grid.Row="2" Text=" " BackgroundColor="Transparent" Style="{StaticResource SubInfoLabel}" />
                     </Grid>
                 </Border>
 
@@ -155,7 +155,7 @@
                 <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource SlateCell}">
                     <Grid RowDefinitions="Auto,*,Auto">
                         <Label Text="FPS" Style="{StaticResource CellCaption}" />
-                        <Label x:Name="FpsSubSpacer" Grid.Row="2" Text=" " Style="{StaticResource SubInfoLabel}" />
+                        <Label x:Name="FpsSubSpacer" Grid.Row="2" Text=" " BackgroundColor="Transparent" Style="{StaticResource SubInfoLabel}" />
                         <!-- FPS is always drawn by a label styled like DATE and TIME so all three line up; the picker
                              sits on top, invisible but tappable, to choose the rate. -->
                         <Label Grid.Row="1" Text="{Binding FpsText}" Style="{StaticResource InfoLabel}" />
